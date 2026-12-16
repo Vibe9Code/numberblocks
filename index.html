@@ -8,23 +8,46 @@
     />
     <meta name="color-scheme" content="only light" />
     <meta name="supported-color-schemes" content="light" />
-    <meta name="theme-color" content="#bce9ff" />
+    <meta name="theme-color" content="#9fdcff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Numberblocks Stack Lab</title>
-    <link rel="stylesheet" href="./styles.css?v=android-color-fix-2" />
+    <meta name="apple-mobile-web-app-title" content="Numberblocks" />
+    <title>Numberblocks Play Lab</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='30' y='4' width='40' height='30' fill='%23FF8000' stroke='%23000' stroke-opacity='.3'/%3E%3Crect x='30' y='34' width='40' height='30' fill='%23FF8000' stroke='%23000' stroke-opacity='.3'/%3E%3Crect x='30' y='64' width='40' height='30' fill='%23FF1A1A' stroke='%23000' stroke-opacity='.3'/%3E%3Ccircle cx='42' cy='16' r='5' fill='%23fff' stroke='%23000'/%3E%3Ccircle cx='58' cy='16' r='5' fill='%23fff' stroke='%23000'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="./styles.css?v=play-lab-1" />
   </head>
   <body>
-    <div id="app" class="app" aria-label="Numberblocks Stack Lab">
+    <div id="app" class="app" aria-label="Numberblocks Play Lab">
       <header class="top-bar">
-        <h1>Numberblocks</h1>
+        <button id="homeButton" class="icon-button home-button" type="button" aria-label="Back to games" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M 3.5 11 L 12 3.8 L 20.5 11 M 6 9.2 L 6 20 L 10 20 L 10 14.5 L 14 14.5 L 14 20 L 18 20 L 18 9.2" />
+          </svg>
+        </button>
+        <h1 id="screenTitle" class="screen-title">Numberblocks</h1>
         <div class="top-actions">
-          <button
-            id="themeToggle"
-            class="icon-button theme-toggle"
-            type="button"
-            aria-label="Switch to Galaxy Dark Mode"
-          >
+          <div class="star-counter" aria-label="Stars collected">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M 12 2.6 L 14.8 8.6 L 21.3 9.3 L 16.4 13.7 L 17.8 20.2 L 12 16.9 L 6.2 20.2 L 7.6 13.7 L 2.7 9.3 L 9.2 8.6 Z" /></svg>
+            <span id="starCount">0</span>
+          </div>
+          <button id="soundToggle" class="icon-button sound-toggle" type="button" aria-label="Turn sound off">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="filled" d="M 4 9.5 L 8 9.5 L 13 5 L 13 19 L 8 14.5 L 4 14.5 Z" />
+              <path d="M 16.2 8.6 C 17.6 10.4 17.6 13.6 16.2 15.4 M 18.8 6.2 C 21.4 9.4 21.4 14.6 18.8 17.8" />
+            </svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="filled" d="M 4 9.5 L 8 9.5 L 13 5 L 13 19 L 8 14.5 L 4 14.5 Z" />
+              <path d="M 16.5 9.5 L 21 14 M 21 9.5 L 16.5 14" />
+            </svg>
+          </button>
+          <button id="themeToggle" class="icon-button theme-toggle" type="button" aria-label="Switch to Galaxy Dark Mode">
             <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M 17.5 16.6 C 13.7 17.8 9.8 15.7 8.6 11.9 C 7.8 9.4 8.4 6.8 10.1 4.9 C 6.2 5.7 3.5 9.2 3.8 13.2 C 4.1 17.9 8.2 21.3 12.8 21 C 15.7 20.8 18.2 19.1 19.6 16.7 C 18.9 16.9 18.2 16.9 17.5 16.6 Z" />
             </svg>
@@ -33,67 +56,115 @@
               <path d="M 12 2.8 L 12 5.2 M 12 18.8 L 12 21.2 M 2.8 12 L 5.2 12 M 18.8 12 L 21.2 12 M 5.5 5.5 L 7.2 7.2 M 16.8 16.8 L 18.5 18.5 M 18.5 5.5 L 16.8 7.2 M 7.2 16.8 L 5.5 18.5" />
             </svg>
           </button>
-          <button id="resetButton" class="reset-button" type="button">Reset</button>
+          <button id="resetButton" class="reset-button" type="button" hidden>Clear</button>
         </div>
       </header>
 
-      <section id="challengeHud" class="challenge-hud" aria-live="polite" hidden>
-        <div class="timer-track" aria-hidden="true">
-          <div id="timerFill" class="timer-fill"></div>
-        </div>
-        <div id="targetBubble" class="target-bubble">Make the number: 1!</div>
-      </section>
+      <main id="stage" class="stage">
+        <!-- Title screen -->
+        <section id="homeScreen" class="screen home-screen scroll-area is-active" aria-label="Choose a game">
+          <div class="home-deco" aria-hidden="true">
+            <div class="cloud cloud-a"></div>
+            <div class="cloud cloud-b"></div>
+            <div class="cloud cloud-c"></div>
+            <div id="floaters" class="floaters"></div>
+          </div>
+          <div class="home-inner">
+            <div id="logo" class="logo" aria-label="Numberblocks"></div>
+            <p class="tagline">Build, count &amp; play with numbers!</p>
+            <div id="gameGrid" class="game-grid"></div>
+            <p class="home-foot">Tip: tap a block to hear its number.</p>
+          </div>
+        </section>
 
-      <main id="sandbox" class="sandbox" aria-label="Main sandbox"></main>
+        <!-- Build Lab + Number Rush -->
+        <section id="stackScreen" class="screen stack-screen" aria-label="Block play area">
+          <div class="sandbox-wrap">
+            <div id="sandbox" class="sandbox" aria-label="Play area"></div>
+            <div id="buildCollection" class="build-collection" aria-label="Numbers you have built" hidden></div>
+            <section id="challengeHud" class="challenge-hud" aria-live="polite" hidden>
+              <div id="rushProgress" class="rush-progress"></div>
+              <div id="targetBubble" class="target-bubble">Make 1!</div>
+              <div class="timer-track" aria-hidden="true">
+                <div id="timerFill" class="timer-fill"></div>
+              </div>
+            </section>
+          </div>
+          <footer id="tray" class="tray" aria-label="Block tray">
+            <div id="trayLane" class="tray-lane" aria-label="Block sources"></div>
+            <div class="trash-hint" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M 4 7 L 20 7 M 9.5 7 L 9.5 4.5 L 14.5 4.5 L 14.5 7 M 6.5 7 L 7.5 20 L 16.5 20 L 17.5 7 M 10.2 10.5 L 10.5 16.5 M 13.8 10.5 L 13.5 16.5" /></svg>
+              <span>Drop here to put away</span>
+            </div>
+          </footer>
+        </section>
 
-      <footer class="tray" aria-label="Spawning tray">
-        <div id="trayLane" class="tray-lane" aria-label="Block sources"></div>
-      </footer>
+        <!-- Quiz games: Count Me, Add It Up, Big or Small, Number Train -->
+        <section id="quizScreen" class="screen quiz-screen" aria-label="Number quiz">
+          <div id="quizDots" class="quiz-dots" aria-hidden="true"></div>
+          <div class="quiz-prompt">
+            <button id="quizSpeak" class="speak-button" type="button" aria-label="Say it again">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="filled" d="M 4 9.5 L 8 9.5 L 13 5 L 13 19 L 8 14.5 L 4 14.5 Z" />
+                <path d="M 16.2 8.6 C 17.6 10.4 17.6 13.6 16.2 15.4 M 18.8 6.2 C 21.4 9.4 21.4 14.6 18.8 17.8" />
+              </svg>
+            </button>
+            <span id="quizPromptText">How many?</span>
+          </div>
+          <div id="quizVisual" class="quiz-visual"></div>
+          <div id="quizChoices" class="quiz-choices"></div>
+        </section>
 
-      <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
-
-      <div
-        id="modeOverlay"
-        class="mode-overlay"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modeTitle"
-      >
-        <div class="mode-card">
-          <div id="modeHome" class="mode-panel">
-            <h2 id="modeTitle">Choose a mode</h2>
-            <div class="mode-options">
-              <button class="mode-choice sandbox-choice" type="button" data-mode="sandbox">
-                Sandbox Play
-              </button>
-              <button class="mode-choice time-choice" type="button" data-mode="time">
-                Time Attack
-              </button>
+        <!-- Bubble Pop -->
+        <section id="bubbleScreen" class="screen bubble-screen" aria-label="Bubble pop">
+          <div class="bubble-hud">
+            <div id="bubbleTarget" class="bubble-target">Pop the 3s!</div>
+            <div class="bubble-score-wrap">
+              <span class="bubble-score-label">Popped</span>
+              <span id="bubbleScore" class="bubble-score">0</span>
+            </div>
+            <div class="timer-track" aria-hidden="true">
+              <div id="bubbleTimer" class="timer-fill"></div>
             </div>
           </div>
+          <div id="bubbleField" class="bubble-field"></div>
+        </section>
+      </main>
 
-          <div id="difficultyPanel" class="mode-panel" hidden>
-            <h2>Time Attack</h2>
-            <div class="difficulty-options">
-              <button class="difficulty-choice easy" type="button" data-difficulty="easy">
-                <span>Easy</span>
-                <small>Single Digit</small>
-              </button>
-              <button class="difficulty-choice normal" type="button" data-difficulty="normal">
-                <span>Normal</span>
-                <small>2 Digits</small>
-              </button>
-              <button class="difficulty-choice hard" type="button" data-difficulty="hard">
-                <span>Hard</span>
-                <small>Big Numbers</small>
-              </button>
-            </div>
-            <button id="backToModes" class="mode-back" type="button">Back</button>
+      <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+      <div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+
+      <!-- Level picker -->
+      <div id="levelOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
+        <div class="overlay-card scroll-area">
+          <div id="levelArt" class="level-art" aria-hidden="true"></div>
+          <h2 id="levelTitle">Pick a level</h2>
+          <p id="levelTagline" class="overlay-sub"></p>
+          <div id="levelOptions" class="level-options"></div>
+          <button id="levelBack" class="plain-button" type="button">Back</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="resultOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+        <div class="overlay-card result-card scroll-area">
+          <div id="resultStars" class="result-stars" aria-hidden="true"></div>
+          <h2 id="resultTitle">Great job!</h2>
+          <p id="resultDetail" class="overlay-sub"></p>
+          <p id="resultUnlock" class="result-unlock" hidden></p>
+          <div class="result-actions">
+            <button id="resultNext" class="big-button next" type="button" hidden>Next level</button>
+            <button id="resultAgain" class="big-button again" type="button">Play again</button>
+            <button id="resultHome" class="big-button home" type="button">All games</button>
           </div>
         </div>
       </div>
     </div>
 
-    <script src="./app.js?v=android-color-fix-2" defer></script>
+    <script src="./js/core.js?v=play-lab-1" defer></script>
+    <script src="./js/stack.js?v=play-lab-1" defer></script>
+    <script src="./js/quiz.js?v=play-lab-1" defer></script>
+    <script src="./js/bubbles.js?v=play-lab-1" defer></script>
+    <script src="./js/main.js?v=play-lab-1" defer></script>
   </body>
 </html>
