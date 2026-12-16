@@ -27,6 +27,29 @@
       allUnlocked: true,
     },
     {
+      id: "cubes",
+      title: "Cube Pups 3D",
+      tagline: "Build and count real 3D cubes",
+      color: "#FFC24D",
+      levels: [
+        { label: "Level 1", sub: "Build with the pups" },
+        { label: "Level 2", sub: "Count the cubes" },
+        { label: "Level 3", sub: "Find the hiding cubes" },
+        { label: "Free Build", sub: "Build anything you like!", free: true },
+      ],
+    },
+    {
+      id: "bonds",
+      title: "Number Bonds",
+      tagline: "Split a number into two parts",
+      color: "#FF9DB8",
+      levels: [
+        { label: "Level 1", sub: "Numbers up to 5" },
+        { label: "Level 2", sub: "Numbers 6 to 10" },
+        { label: "Level 3", sub: "Make 10!" },
+      ],
+    },
+    {
       id: "count",
       title: "Count Me!",
       tagline: "How many can you see?",
@@ -88,6 +111,7 @@
     stack: document.querySelector("#stackScreen"),
     quiz: document.querySelector("#quizScreen"),
     bubbles: document.querySelector("#bubbleScreen"),
+    cubes: document.querySelector("#cubeScreen"),
   };
   const homeButton = document.querySelector("#homeButton");
   const resetButton = document.querySelector("#resetButton");
@@ -105,6 +129,7 @@
   const levelOptions = document.querySelector("#levelOptions");
   const levelArt = document.querySelector("#levelArt");
   const levelBack = document.querySelector("#levelBack");
+  const levelRename = document.querySelector("#levelRename");
 
   const resultOverlay = document.querySelector("#resultOverlay");
   const resultStars = document.querySelector("#resultStars");
@@ -114,6 +139,7 @@
   const resultNext = document.querySelector("#resultNext");
   const resultAgain = document.querySelector("#resultAgain");
   const resultHome = document.querySelector("#resultHome");
+  const resultFriend = document.querySelector("#resultFriend");
 
   let current = { id: null, level: 1 };
   let resultTimers = [];
@@ -131,6 +157,11 @@
     return GAMES.find((game) => game.id === id);
   }
 
+  /** Levels that give stars (a "free play" level is always open and has no stars). */
+  function rankedLevels(info) {
+    return info.levels ? info.levels.filter((level) => !level.free).length : 0;
+  }
+
   function startGame(id, level = 1) {
     const info = gameInfo(id);
     const handlers = NB.gameHandlers[id];
@@ -145,7 +176,7 @@
     NB.saveProgress();
 
     homeButton.hidden = false;
-    resetButton.hidden = !handlers.reset;
+    resetButton.hidden = !handlers.reset || (handlers.canReset ? !handlers.canReset(level) : false);
     const levelLabel = info.levels ? ` · ${info.levels[level - 1].label}` : "";
     screenTitle.textContent = `${info.title}${levelLabel}`;
     document.body.style.setProperty("--game-color", info.color);
@@ -251,6 +282,24 @@
         art.appendChild(train);
         break;
       }
+      case "cubes": {
+        const cubes = NB.el("div", "art-cubes");
+        cubes.innerHTML = isoCubesSvg();
+        art.appendChild(cubes);
+        const pup = NB.el("div", "art-friend");
+        pup.appendChild(NB.friendSvg("biscuit", "happy"));
+        art.appendChild(pup);
+        break;
+      }
+      case "bonds": {
+        const bond = NB.el("div", "art-bond");
+        bond.innerHTML = `<svg viewBox="0 0 100 80" aria-hidden="true"><line x1="50" y1="22" x2="24" y2="58"/><line x1="50" y1="22" x2="76" y2="58"/></svg><span class="ab whole" style="--c:#3399FF">5</span><span class="ab a" style="--c:#FF8000">2</span><span class="ab b" style="--c:#FFE600">3</span>`;
+        art.appendChild(bond);
+        const pig = NB.el("div", "art-friend pig");
+        pig.appendChild(NB.friendSvg("pip", "happy"));
+        art.appendChild(pig);
+        break;
+      }
       case "bubbles":
         [3, 5, 2].forEach((value, index) => {
           const bubble = NB.el("span", "art-bubble", value);
@@ -263,6 +312,27 @@
         break;
     }
     return art;
+  }
+
+  /** A little isometric stack of cubes (2 × 2 base + 1 on top) for the card. */
+  function isoCubesSvg() {
+    const cube = (i, j, layer, color, dark, light) => {
+      const x = 50 + (i - j) * 17;
+      const y = 38 + (i + j) * 9 - layer * 20;
+      return `<g transform="translate(${x} ${y})">
+        <path d="M 0 -9 L 17 0 L 0 9 L -17 0 Z" fill="${light}"/>
+        <path d="M -17 0 L 0 9 L 0 29 L -17 20 Z" fill="${color}"/>
+        <path d="M 17 0 L 0 9 L 0 29 L 17 20 Z" fill="${dark}"/>
+        <path d="M 0 -9 L 17 0 L 17 20 L 0 29 L -17 20 L -17 0 Z M -17 0 L 0 9 L 17 0 M 0 9 L 0 29" fill="none" stroke="#172033" stroke-width="1.6" stroke-linejoin="round"/>
+      </g>`;
+    };
+    return `<svg viewBox="0 0 100 86" aria-hidden="true">
+      ${cube(0, 0, 0, "#3399FF", "#1f6fd1", "#8cc6ff")}
+      ${cube(0, 0, 1, "#FFE600", "#c9b400", "#fff27f")}
+      ${cube(1, 0, 0, "#00CC00", "#009a00", "#7fe57f")}
+      ${cube(0, 1, 0, "#FF8000", "#cc5f00", "#ffb366")}
+      ${cube(1, 1, 0, "#FF1A1A", "#c80f0f", "#ff8080")}
+    </svg>`;
   }
 
   function starsRow(filled, total = 3) {
@@ -322,19 +392,21 @@
     levelOptions.innerHTML = "";
     info.levels.forEach((level, index) => {
       const number = index + 1;
-      const locked = !info.allUnlocked && number > record.unlocked;
+      const locked = !info.allUnlocked && !level.free && number > record.unlocked;
       const button = NB.el("button", `level-choice level-${number}${locked ? " is-locked" : ""}`);
       button.type = "button";
       button.dataset.level = String(number);
       button.disabled = locked;
       const best = record.levelStars[number] || 0;
+      if (level.free) button.classList.add("is-free");
       button.innerHTML = `
         <span class="level-name">${locked ? "🔒 " : ""}${level.label}</span>
         <span class="level-sub">${locked ? "Get 2 stars on the level before to unlock" : level.sub}</span>
-        <span class="level-stars">${starsRow(best)}</span>`;
+        <span class="level-stars">${level.free ? "🧱" : starsRow(best)}</span>`;
       levelOptions.appendChild(button);
     });
     levelOverlay.dataset.game = id;
+    levelRename.hidden = id !== "cubes" && id !== "bonds";
     showOverlay(levelOverlay);
     NB.speak(info.title.replace("!", ""));
   }
@@ -347,7 +419,7 @@
     const previousBest = record.levelStars[level] || 0;
     record.levelStars[level] = Math.max(previousBest, stars);
     let unlockedLevel = null;
-    if (info.levels && !info.allUnlocked && stars >= 2 && level === record.unlocked && level < info.levels.length) {
+    if (info.levels && !info.allUnlocked && stars >= 2 && level === record.unlocked && level < rankedLevels(info)) {
       record.unlocked = level + 1;
       unlockedLevel = level + 1;
     }
@@ -367,12 +439,20 @@
       resultUnlock.hidden = false;
       resultUnlock.textContent = "New best score!";
     }
-    const nextLevel = info.levels && level < info.levels.length && (info.allUnlocked || level + 1 <= record.unlocked) ? level + 1 : null;
+    const nextLevel = info.levels && level < rankedLevels(info) && (info.allUnlocked || level + 1 <= record.unlocked) ? level + 1 : null;
     resultNext.hidden = !nextLevel || stars < 2;
     resultNext.dataset.level = nextLevel ? String(nextLevel) : "";
 
+    const friend = NB.GAME_FRIEND[id] || "biscuit";
+    resultFriend.innerHTML = "";
+    resultFriend.classList.remove("is-cheering");
+    resultFriend.appendChild(NB.friendSvg(friend, stars >= 2 ? "cheer" : "happy"));
+
     showOverlay(resultOverlay);
-    NB.speak(`${titles[stars]} You got ${stars} star${stars === 1 ? "" : "s"}!`);
+    NB.speak(`${titles[stars]} You got ${stars} star${stars === 1 ? "" : "s"}! ${stars >= 2 ? `${NB.friendName(friend)} is so proud of you!` : `${NB.friendName(friend)} says, let's try again!`}`);
+    if (stars >= 2) {
+      resultTimers.push(window.setTimeout(() => NB.setFriendMood(resultFriend, friend, "cheer"), 450 + stars * 380));
+    }
 
     const starEls = [...resultStars.children];
     starEls.forEach((star, index) => {
@@ -443,6 +523,13 @@
     if (!button || button.disabled) return;
     NB.sfx.tap();
     startGame(levelOverlay.dataset.game, Number(button.dataset.level));
+  });
+
+  levelRename.addEventListener("click", () => {
+    NB.sfx.tap();
+    NB.renameFriends();
+    NB.renderFriendBand();
+    NB.toast(`<strong>${[...NB.PUPS, "pip"].map((id) => NB.friendName(id)).join(", ").replace(/[<>&]/g, "")}</strong>`, 2600);
   });
 
   levelBack.addEventListener("click", () => {
@@ -520,4 +607,5 @@
   renderFloaters();
   NB.showScreen("home");
   renderHome();
+  NB.renderFriendBand();
 })();

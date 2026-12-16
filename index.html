@@ -21,7 +21,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="./styles.css?v=play-lab-1" />
+    <link rel="stylesheet" href="./styles.css?v=play-lab-3" />
   </head>
   <body>
     <div id="app" class="app" aria-label="Numberblocks Play Lab">
@@ -72,6 +72,7 @@
           <div class="home-inner">
             <div id="logo" class="logo" aria-label="Numberblocks"></div>
             <p class="tagline">Build, count &amp; play with numbers!</p>
+            <div id="friendBand" class="friend-band" aria-label="Your number friends"></div>
             <div id="gameGrid" class="game-grid"></div>
             <p class="home-foot">Tip: tap a block to hear its number.</p>
           </div>
@@ -99,10 +100,11 @@
           </footer>
         </section>
 
-        <!-- Quiz games: Count Me, Add It Up, Big or Small, Number Train -->
+        <!-- Quiz games: Count Me, Add It Up, Big or Small, Number Train, Number Bonds -->
         <section id="quizScreen" class="screen quiz-screen" aria-label="Number quiz">
           <div id="quizDots" class="quiz-dots" aria-hidden="true"></div>
           <div class="quiz-prompt">
+            <div id="quizFriend" class="quiz-friend" aria-hidden="true"></div>
             <button id="quizSpeak" class="speak-button" type="button" aria-label="Say it again">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path class="filled" d="M 4 9.5 L 8 9.5 L 13 5 L 13 19 L 8 14.5 L 4 14.5 Z" />
@@ -113,6 +115,39 @@
           </div>
           <div id="quizVisual" class="quiz-visual"></div>
           <div id="quizChoices" class="quiz-choices"></div>
+        </section>
+
+        <!-- Cube Pups 3D -->
+        <section id="cubeScreen" class="screen cube-screen" aria-label="3D cubes">
+          <div id="cubeDots" class="quiz-dots" aria-hidden="true"></div>
+          <div class="quiz-prompt cube-prompt">
+            <button id="cubeSpeak" class="speak-button" type="button" aria-label="Say it again">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="filled" d="M 4 9.5 L 8 9.5 L 13 5 L 13 19 L 8 14.5 L 4 14.5 Z" />
+                <path d="M 16.2 8.6 C 17.6 10.4 17.6 13.6 16.2 15.4 M 18.8 6.2 C 21.4 9.4 21.4 14.6 18.8 17.8" />
+              </svg>
+            </button>
+            <span id="cubePromptText">Getting the cubes ready…</span>
+          </div>
+          <div id="cubeStage" class="cube-stage">
+            <canvas id="cubeCanvas" class="cube-canvas" aria-label="3D cube model. Drag to turn it."></canvas>
+            <div id="cubeLabels" class="cube-labels" aria-hidden="true"></div>
+            <div id="cubeFriend" class="cube-friend" aria-hidden="true"></div>
+            <div id="cubeCounter" class="cube-counter" aria-live="polite" hidden></div>
+            <div id="cubeHint" class="cube-hint" hidden></div>
+            <div id="cubeLoading" class="cube-loading" hidden>Loading 3D cubes…</div>
+            <button id="cubeTurnLeft" class="turn-button left" type="button" aria-label="Turn left">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M 9 5 L 4 9.5 L 9 14 M 4.5 9.5 L 14 9.5 C 17.6 9.5 20 12 20 15 C 20 18 17.6 20 14.5 20 L 11 20" /></svg>
+            </button>
+            <button id="cubeTurnRight" class="turn-button right" type="button" aria-label="Turn right">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M 15 5 L 20 9.5 L 15 14 M 19.5 9.5 L 10 9.5 C 6.4 9.5 4 12 4 15 C 4 18 6.4 20 9.5 20 L 13 20" /></svg>
+            </button>
+          </div>
+          <div id="cubeChoices" class="quiz-choices cube-choices"></div>
+          <div id="cubeTools" class="cube-tools" hidden>
+            <button class="tool-button is-on" type="button" data-tool="add"><span class="tool-icon">＋</span>Add</button>
+            <button class="tool-button" type="button" data-tool="remove"><span class="tool-icon">－</span>Take away</button>
+          </div>
         </section>
 
         <!-- Bubble Pop -->
@@ -141,6 +176,7 @@
           <h2 id="levelTitle">Pick a level</h2>
           <p id="levelTagline" class="overlay-sub"></p>
           <div id="levelOptions" class="level-options"></div>
+          <button id="levelRename" class="plain-button rename-button" type="button" hidden>✏️ Rename the friends (for grown-ups)</button>
           <button id="levelBack" class="plain-button" type="button">Back</button>
         </div>
       </div>
@@ -148,6 +184,7 @@
       <!-- Results -->
       <div id="resultOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
         <div class="overlay-card result-card scroll-area">
+          <div id="resultFriend" class="result-friend" aria-hidden="true"></div>
           <div id="resultStars" class="result-stars" aria-hidden="true"></div>
           <h2 id="resultTitle">Great job!</h2>
           <p id="resultDetail" class="overlay-sub"></p>
@@ -161,10 +198,12 @@
       </div>
     </div>
 
-    <script src="./js/core.js?v=play-lab-1" defer></script>
-    <script src="./js/stack.js?v=play-lab-1" defer></script>
-    <script src="./js/quiz.js?v=play-lab-1" defer></script>
-    <script src="./js/bubbles.js?v=play-lab-1" defer></script>
-    <script src="./js/main.js?v=play-lab-1" defer></script>
+    <script src="./js/core.js?v=play-lab-3" defer></script>
+    <script src="./js/friends.js?v=play-lab-3" defer></script>
+    <script src="./js/stack.js?v=play-lab-3" defer></script>
+    <script src="./js/quiz.js?v=play-lab-3" defer></script>
+    <script src="./js/bubbles.js?v=play-lab-3" defer></script>
+    <script src="./js/cubes.js?v=play-lab-3" defer></script>
+    <script src="./js/main.js?v=play-lab-3" defer></script>
   </body>
 </html>

@@ -451,6 +451,8 @@
     });
   }
 
+  NB.lockSvg = lockExistingSvgPaint;
+
   function svgNode(tag, attributes = {}) {
     const node = document.createElementNS(SVG_NS, tag);
     for (const [key, value] of Object.entries(attributes)) {

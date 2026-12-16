@@ -8,11 +8,17 @@ A number-learning playground for young kids. Open `index.html` in a browser (wor
 | --- | --- |
 | **Build Lab** | Drag blocks from the tray and stack them to make new numbers (up to 10). Tap a block to hear its number, drop it back on the tray to put it away. Collect all the numbers 2–10. |
 | **Number Rush** | Build the target number before the timer runs out. 5 numbers per round. Easy (2–10), Normal (11–99), Hard (100–200). |
+| **Cube Pups 3D** | Real 3D cubes with the Cube Pups (Biscuit, Pepper and Mochi). Level 1: fill see-through shapes and build towers. Level 2: count the cubes (drag to turn the model). Level 3: find the cubes hiding behind and underneath. Free Build: add and take away cubes; making a cube (2×2×2) or a square gets a cheer. |
+| **Number Bonds** | Singapore-style part-part-whole with Pip the piglet: "5 is 2 and ?". Level 3 is "make 10" with a ten frame. |
 | **Count Me!** | Count the blocks or the things on screen. |
 | **Add It Up** | Join two blocks: what do they make? |
 | **Big or Small?** | Tap the bigger or smaller number. |
 | **Number Train** | Find the missing number in the train (counting up, down, and in 2s, 5s, 10s). |
 | **Bubble Pop** | Pop the bubbles with the right number before time is up. |
+
+Meet the friends on the title screen: Biscuit (golden pup, number tag 1), Pepper (grey pup, tag 2), Mochi (fluffy cream pup, tag 3) and Pip the piglet. Tap one to hear them say hello. A friend also cheers you on in each quiz and on the results screen.
+
+Grown-ups can tap **Rename the friends** on the Cube Pups or Number Bonds level screen to give the pups and the piglet any names; names are saved only on that device.
 
 Every game gives up to 3 stars. Getting 2 stars on a level unlocks the next level. Stars add up on the counter at the top. Numbers are spoken aloud (the speaker button turns sound and voice off), and the moon button switches to Galaxy dark mode.
 
@@ -21,7 +27,10 @@ Every game gives up to 3 stars. Getting 2 stars on a level unlocks the next leve
 - `index.html`: page layout for every screen
 - `styles.css`: all styling, including Galaxy mode
 - `js/core.js`: block drawing, sounds, voice, saved progress, effects
+- `js/friends.js`: the Cube Pups and Pip the piglet (original SVG characters), their hello lines, and the title-screen friend row
+- `js/cubes.js`: Cube Pups 3D (uses three.js, loaded only when the game opens)
 - `js/stack.js`: Build Lab and Number Rush
-- `js/quiz.js`: Count Me, Add It Up, Big or Small, Number Train
+- `js/quiz.js`: Count Me, Add It Up, Big or Small, Number Train, Number Bonds
 - `js/bubbles.js`: Bubble Pop
 - `js/main.js`: title screen, level picker, results
+- `vendor/three.module.min.js`: [three.js](https://threejs.org) r160 (MIT licence), kept in the repo so the game does not depend on another website

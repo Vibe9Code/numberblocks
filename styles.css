@@ -2100,6 +2100,905 @@ body.galaxy-mode {
 
 /* ------------------------------------------------------------------ animations */
 
+/* ------------------------------------------------------------------ friends (pups + Pip) */
+
+.friend-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.friend-ear {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: ear-wag 2.6s ease-in-out infinite;
+}
+
+.friend-ear.right {
+  animation-delay: -1.3s;
+}
+
+.is-cheering {
+  animation: cheer 700ms ease;
+}
+
+.friend-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: tail-wag 0.8s ease-in-out infinite alternate;
+}
+
+.friend-arm {
+  transform-box: fill-box;
+}
+
+.friend-arm.left {
+  transform-origin: 100% 100%;
+}
+
+.friend-arm.right {
+  transform-origin: 0% 100%;
+}
+
+.is-cheering .friend-arm {
+  animation: arm-wave 260ms ease-in-out 4 alternate;
+}
+
+.is-cheering .friend-arm.right {
+  animation-name: arm-wave-right;
+}
+
+/* Title-screen friends: tap one to hear them say hello. */
+.friend-band {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 2vw, 18px);
+  width: 100%;
+  margin: -6px 0 12px;
+}
+
+.friend-pal {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: clamp(68px, 19vw, 110px);
+  padding: 4px 2px 6px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+  animation: bob 3.2s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.friend-pal:focus-visible {
+  outline: 3px solid var(--focus, #2f8cff);
+}
+
+.friend-pal-art {
+  display: block;
+  width: 100%;
+}
+
+.friend-pal-name {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font-size: clamp(0.8rem, 2.6vw, 1rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.galaxy-mode .friend-pal-name {
+  background: #23235a;
+  color: #f5f8ff;
+}
+
+/* Quiz helper friend, sitting in the question pill. */
+.quiz-friend {
+  width: 56px;
+  flex: 0 0 auto;
+  margin: -18px -4px -8px -4px;
+}
+
+.quiz-friend[hidden] {
+  display: none;
+}
+
+/* Results: the game's friend cheers above the stars. */
+.result-friend {
+  width: clamp(72px, 20vw, 100px);
+  margin: -6px auto -4px;
+}
+
+@keyframes tail-wag {
+  from {
+    rotate: -10deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+
+@keyframes arm-wave {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: -16deg;
+  }
+}
+
+@keyframes arm-wave-right {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}
+
+/* ------------------------------------------------------------------ Cube Pups 3D */
+
+.cube-screen {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+
+.cube-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 80% 12%, rgba(255, 250, 200, 0.9) 0 34px, transparent 35px),
+    linear-gradient(180deg, #bfe8ff 0%, #e9f8ff 62%, #f4fff0 100%);
+  box-shadow: inset 0 2px 12px rgba(39, 64, 94, 0.08);
+  touch-action: none;
+}
+
+.cube-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cube-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cube-label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 3px solid #ffffff;
+  border-radius: 12px;
+  background: var(--c);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 10px rgba(23, 32, 51, 0.25);
+  translate: -50% -50%;
+  animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+
+.cube-friend {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  width: clamp(62px, 15vw, 104px);
+  pointer-events: none;
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.cube-friend.is-cheering {
+  animation: cheer 700ms ease;
+}
+
+.friend-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: tail-wag 0.8s ease-in-out infinite alternate;
+}
+
+.friend-arm {
+  transform-box: fill-box;
+}
+
+.friend-arm.left {
+  transform-origin: 100% 100%;
+}
+
+.friend-arm.right {
+  transform-origin: 0% 100%;
+}
+
+.is-cheering .friend-arm {
+  animation: arm-wave 260ms ease-in-out 4 alternate;
+}
+
+.is-cheering .friend-arm.right {
+  animation-name: arm-wave-right;
+}
+
+/* Title-screen friends: tap one to hear them say hello. */
+.friend-band {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 2vw, 18px);
+  width: 100%;
+  margin: -6px 0 12px;
+}
+
+.friend-pal {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: clamp(68px, 19vw, 110px);
+  padding: 4px 2px 6px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+  animation: bob 3.2s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.friend-pal:focus-visible {
+  outline: 3px solid var(--focus, #2f8cff);
+}
+
+.friend-pal-art {
+  display: block;
+  width: 100%;
+}
+
+.friend-pal-name {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font-size: clamp(0.8rem, 2.6vw, 1rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.galaxy-mode .friend-pal-name {
+  background: #23235a;
+  color: #f5f8ff;
+}
+
+/* Quiz helper friend, sitting in the question pill. */
+.quiz-friend {
+  width: 56px;
+  flex: 0 0 auto;
+  margin: -18px -4px -8px -4px;
+}
+
+.quiz-friend[hidden] {
+  display: none;
+}
+
+/* Results: the game's friend cheers above the stars. */
+.result-friend {
+  width: clamp(72px, 20vw, 100px);
+  margin: -6px auto -4px;
+}
+
+@keyframes tail-wag {
+  from {
+    rotate: -10deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+
+@keyframes arm-wave {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: -16deg;
+  }
+}
+
+@keyframes arm-wave-right {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}
+
+.cube-counter {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 70px;
+  padding: 6px 16px;
+  border: 5px solid var(--c, #ffffff);
+  border-radius: 20px;
+  background: #ffffff;
+  color: #172033;
+  box-shadow: 0 6px 14px rgba(39, 64, 94, 0.2);
+  pointer-events: none;
+}
+
+.cube-counter b {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.cube-counter span {
+  color: var(--ink-soft);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.cube-counter.is-bumping {
+  animation: bump 320ms ease;
+}
+
+.cube-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(23, 32, 51, 0.82);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+.cube-hint.is-showing {
+  animation: hint-in 3.2s ease forwards;
+}
+
+.cube-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-align: center;
+  animation: pulse 1.4s ease infinite;
+}
+
+.turn-button {
+  position: absolute;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 3px solid rgba(18, 21, 28, 0.1);
+  border-bottom-width: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #172033;
+  box-shadow: 0 6px 14px rgba(39, 64, 94, 0.18);
+  touch-action: manipulation;
+}
+
+.turn-button.left {
+  left: 10px;
+}
+
+.turn-button.right {
+  right: 10px;
+}
+
+.turn-button:active {
+  transform: translateY(3px);
+  border-bottom-width: 3px;
+}
+
+.turn-button svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cube-tools {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.tool-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 62px;
+  padding: 0 22px;
+  border: 3px solid rgba(18, 21, 28, 0.1);
+  border-bottom-width: 7px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 1.3rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.tool-button .tool-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #eef2f7;
+  font-size: 1.5rem;
+}
+
+.tool-button.is-on {
+  border-color: #1fae4b;
+  background: #c9f7d1;
+}
+
+.tool-button.is-on .tool-icon {
+  background: #1fae4b;
+  color: #ffffff;
+}
+
+.rename-button {
+  margin-top: 4px;
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+.level-choice.is-free {
+  background: #fff4c2;
+}
+
+.level-choice.is-free .level-stars {
+  font-size: 1.8rem;
+}
+
+/* card art */
+.art-cubes svg {
+  display: block;
+  width: 92px;
+  height: auto;
+}
+
+.art-friend {
+  width: 58px;
+  align-self: flex-end;
+}
+
+.art-bond {
+  position: relative;
+  width: 100px;
+  height: 80px;
+}
+
+.art-bond svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.art-bond line {
+  stroke: #172033;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.art-bond .ab {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--c);
+  border-radius: 50%;
+  background: #ffffff;
+  color: #172033;
+  font-size: 1.15rem;
+  font-weight: 700;
+  translate: -50% -50%;
+}
+
+.art-bond .whole {
+  left: 50%;
+  top: 27%;
+}
+
+.art-bond .a {
+  left: 24%;
+  top: 73%;
+}
+
+.art-bond .b {
+  left: 76%;
+  top: 73%;
+}
+
+/* ------------------------------------------------------------------ Number Bonds */
+
+.bond {
+  position: relative;
+  max-width: 100%;
+}
+
+.bond-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bond-lines line {
+  stroke: #172033;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bond-circle {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: calc(var(--bond) * 0.3);
+  height: calc(var(--bond) * 0.3);
+  border: 6px solid var(--c);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(23, 32, 51, 0.2), 0 8px 18px rgba(39, 64, 94, 0.16);
+  translate: -50% -50%;
+}
+
+.bond-circle.part-whole {
+  left: 50%;
+  top: 27.5%;
+  width: calc(var(--bond) * 0.33);
+  height: calc(var(--bond) * 0.33);
+}
+
+.bond-circle.part-a {
+  left: 21%;
+  top: 72.5%;
+}
+
+.bond-circle.part-b {
+  left: 79%;
+  top: 72.5%;
+}
+
+.bond-num {
+  color: #172033;
+  font-size: calc(var(--bond) * 0.085);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.bond-things {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  max-width: 86%;
+}
+
+.bond-thing {
+  font-size: calc(var(--bond) * 0.05);
+  line-height: 1.05;
+  animation: pop-in 300ms backwards ease-out;
+}
+
+.bond-circle.is-missing {
+  border-style: dashed;
+  border-color: #9aa5b8;
+  background: #f4f8fd;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.bond-circle.is-missing .bond-num {
+  color: #8a94a6;
+  font-size: calc(var(--bond) * 0.11);
+}
+
+.bond-circle.is-filled {
+  animation: pop-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.6);
+  border-style: solid;
+}
+
+.bond-pip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--bond) * 0.19);
+  animation: bob 3s ease-in-out infinite;
+}
+
+.bond-pip.is-cheering {
+  animation: cheer 700ms ease;
+}
+
+.friend-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: tail-wag 0.8s ease-in-out infinite alternate;
+}
+
+.friend-arm {
+  transform-box: fill-box;
+}
+
+.friend-arm.left {
+  transform-origin: 100% 100%;
+}
+
+.friend-arm.right {
+  transform-origin: 0% 100%;
+}
+
+.is-cheering .friend-arm {
+  animation: arm-wave 260ms ease-in-out 4 alternate;
+}
+
+.is-cheering .friend-arm.right {
+  animation-name: arm-wave-right;
+}
+
+/* Title-screen friends: tap one to hear them say hello. */
+.friend-band {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 2vw, 18px);
+  width: 100%;
+  margin: -6px 0 12px;
+}
+
+.friend-pal {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: clamp(68px, 19vw, 110px);
+  padding: 4px 2px 6px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+  animation: bob 3.2s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.friend-pal:focus-visible {
+  outline: 3px solid var(--focus, #2f8cff);
+}
+
+.friend-pal-art {
+  display: block;
+  width: 100%;
+}
+
+.friend-pal-name {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font-size: clamp(0.8rem, 2.6vw, 1rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.galaxy-mode .friend-pal-name {
+  background: #23235a;
+  color: #f5f8ff;
+}
+
+/* Quiz helper friend, sitting in the question pill. */
+.quiz-friend {
+  width: 56px;
+  flex: 0 0 auto;
+  margin: -18px -4px -8px -4px;
+}
+
+.quiz-friend[hidden] {
+  display: none;
+}
+
+/* Results: the game's friend cheers above the stars. */
+.result-friend {
+  width: clamp(72px, 20vw, 100px);
+  margin: -6px auto -4px;
+}
+
+@keyframes tail-wag {
+  from {
+    rotate: -10deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+
+@keyframes arm-wave {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: -16deg;
+  }
+}
+
+@keyframes arm-wave-right {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}
+
+.make-ten {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 16px 18px;
+}
+
+.ten-frame {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, var(--cell));
+  border: 5px solid #172033;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.tf-cell {
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  border: 2px solid rgba(23, 32, 51, 0.3);
+}
+
+.tf-dot {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8c8c, #e2363c 60%, #b81f25);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+  animation: pop-in 320ms backwards cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+
+.tf-dot.is-new {
+  background: radial-gradient(circle at 35% 30%, #9ed0ff, #3399ff 60%, #1f6fd1);
+}
+
+.bond-eq {
+  color: #172033;
+  font-size: clamp(1.8rem, calc(var(--cell) * 0.62), 3rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.eq-have {
+  color: #e2363c;
+}
+
+.eq-ten {
+  color: #1fae4b;
+}
+
+.eq-missing {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.3em;
+  padding: 0 0.15em;
+  border: 4px dashed rgba(23, 32, 51, 0.4);
+  border-radius: 14px;
+  color: #8a94a6;
+}
+
+.eq-missing.is-solved {
+  border: 4px solid #3399ff;
+  background: #e2f1ff;
+  color: #1f6fd1;
+  animation: bump 420ms ease;
+}
+
+.make-ten .bond-pip {
+  position: relative;
+  width: calc(var(--cell) * 1.25);
+}
+
+/* galaxy */
+.galaxy-mode .cube-stage {
+  border-color: rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(circle at 80% 12%, rgba(255, 255, 255, 0.85) 0 3px, transparent 4px),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.7) 0 2px, transparent 3px),
+    linear-gradient(180deg, #1b1b4d 0%, #2c2c72 70%, #3d3d8a 100%);
+}
+
+.galaxy-mode .cube-loading,
+.galaxy-mode .bond-eq {
+  color: #f5f8ff;
+}
+
+.galaxy-mode .bond-lines line {
+  stroke: #f5f8ff;
+}
+
+@keyframes ear-wag {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 6deg;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+
+@keyframes hint-in {
+  0% {
+    opacity: 0;
+    translate: -50% 10px;
+  }
+  10%,
+  85% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
+
 @keyframes screen-in {
   from {
     opacity: 0;
@@ -2690,5 +3589,90 @@ body.galaxy-mode {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .cube-screen {
+    gap: 6px;
+    padding: 6px 10px 10px;
+  }
+
+  .turn-button {
+    width: 50px;
+    height: 50px;
+  }
+
+  .cube-counter b {
+    font-size: 2rem;
+  }
+
+  .tool-button {
+    min-height: 56px;
+    padding: 0 16px;
+    font-size: 1.15rem;
+  }
+
+  .art-cubes svg {
+    width: 74px;
+  }
+
+  .art-friend {
+    width: 44px;
+  }
+
+  .art-bond {
+    width: 86px;
+    height: 68px;
+  }
+
+  .art-bond .ab {
+    width: 28px;
+    height: 28px;
+    border-width: 3px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .cube-screen {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 6px 10px 8px;
+  }
+
+  .cube-screen .quiz-dots {
+    display: none;
+  }
+
+  .cube-prompt {
+    grid-column: 1 / -1;
+    min-height: 40px;
+  }
+
+  .cube-stage {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .cube-choices,
+  .cube-tools {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .cube-choices .choice-button {
+    min-width: 84px;
+    height: 64px;
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .quiz-friend {
+    width: 44px;
+    margin: -14px -4px -6px -6px;
   }
 }

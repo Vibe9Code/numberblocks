@@ -5,6 +5,7 @@
  *   add     – Add It Up        join two blocks
  *   compare – Big or Small?    tap the bigger / smaller number
  *   train   – Number Train     find the missing number
+ *   bonds   – Number Bonds     part-part-whole (Singapore maths), then "make 10"
  */
 (() => {
   "use strict";
@@ -18,6 +19,15 @@
   const visualEl = document.querySelector("#quizVisual");
   const choicesEl = document.querySelector("#quizChoices");
   const screen = document.querySelector("#quizScreen");
+  const friendEl = document.querySelector("#quizFriend");
+
+  /* The helper friend next to the question (Pip already sits in the bond pictures). */
+  function quizFriend(mood) {
+    const id = NB.GAME_FRIEND[run.id];
+    const show = Boolean(id) && run.id !== "bonds";
+    friendEl.hidden = !show;
+    if (show) NB.setFriendMood(friendEl, id, mood);
+  }
 
   const THINGS = [
     { emoji: "🍎", name: "apples" },
@@ -269,7 +279,154 @@
         };
       },
     },
+
+    bonds: {
+      title: "Number Bonds",
+      makeQuestion(level, index) {
+        if (level === 3) return makeTenQuestion(index);
+        const [min, max] = level === 1 ? [2, 5] : [6, 10];
+        const whole = NB.randomInt(min, max);
+        const a = NB.randomInt(1, whole - 1);
+        const b = whole - a;
+        const askWhole = index % 4 === 3;
+        const missing = askWhole ? "whole" : Math.random() < 0.5 ? "a" : "b";
+        const answer = missing === "whole" ? whole : missing === "a" ? a : b;
+        const known = missing === "a" ? b : a;
+        const thing = NB.pick(BOND_THINGS);
+        const bond = { whole, a, b, missing, emoji: thing.emoji };
+        return {
+          answer,
+          prompt: askWhole ? `${a} and ${b} make ?` : `${whole} is ${known} and ?`,
+          say: askWhole
+            ? `${NB.friendName("pip")} has ${a} ${thing.name} here, and ${b} ${thing.name} there. How many altogether?`
+            : `${NB.friendName("pip")} has ${whole} ${thing.name}. ${known} are in one circle. How many are in the other circle?`,
+          choices: NB.makeChoices(answer, 3, { min: 1, max: max + 1, spread: 2 }),
+          render(container) {
+            const { width, height } = visualSize();
+            container.appendChild(bondDiagram(bond, width, height));
+          },
+          reveal(container) {
+            const circle = container.querySelector(".bond-circle.is-missing");
+            if (circle) fillBondCircle(circle, answer, thing.emoji);
+            cheerPip(container);
+          },
+        };
+      },
+    },
   };
+
+  const BOND_THINGS = [
+    { emoji: "🍎", name: "apples" },
+    { emoji: "🍓", name: "strawberries" },
+    { emoji: "🍪", name: "cookies" },
+    { emoji: "🌼", name: "flowers" },
+    { emoji: "🧁", name: "cupcakes" },
+    { emoji: "🎈", name: "balloons" },
+    { emoji: "🍊", name: "oranges" },
+    { emoji: "🦴", name: "dog bones" },
+  ];
+
+  function pipHolder(mood = "happy") {
+    const holder = NB.el("div", "bond-pip");
+    holder.appendChild(NB.friendSvg("pip", mood));
+    return holder;
+  }
+
+  function cheerPip(container) {
+    const holder = container.querySelector(".bond-pip");
+    if (holder) NB.setFriendMood(holder, "pip", "cheer");
+  }
+
+  function fillBondCircle(circle, value, emoji) {
+    circle.classList.remove("is-missing");
+    circle.classList.add("is-filled");
+    circle.innerHTML = "";
+    circle.appendChild(NB.el("span", "bond-num", value));
+    const things = NB.el("div", "bond-things");
+    for (let i = 0; i < value; i += 1) {
+      const item = NB.el("span", "bond-thing", emoji);
+      item.style.animationDelay = `${i * 60}ms`;
+      things.appendChild(item);
+    }
+    circle.appendChild(things);
+  }
+
+  /** Singapore-style number bond: a whole on top, two parts below. */
+  function bondDiagram({ whole, a, b, missing, emoji }, width, height) {
+    const size = Math.min(width, height * 1.25, 560);
+    const wrap = NB.el("div", "bond");
+    wrap.style.width = `${size}px`;
+    wrap.style.height = `${size * 0.8}px`;
+    wrap.style.setProperty("--bond", `${size}px`);
+    wrap.innerHTML = `<svg class="bond-lines" viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="50" y1="22" x2="21" y2="58" /><line x1="50" y1="22" x2="79" y2="58" /></svg>`;
+    [
+      ["whole", whole],
+      ["a", a],
+      ["b", b],
+    ].forEach(([part, value]) => {
+      const circle = NB.el("div", `bond-circle part-${part}`);
+      circle.style.setProperty("--c", NB.colorFor(value));
+      if (part === missing) {
+        circle.classList.add("is-missing");
+        circle.appendChild(NB.el("span", "bond-num", "?"));
+      } else {
+        fillBondCircle(circle, value, emoji);
+        circle.classList.remove("is-filled");
+      }
+      wrap.appendChild(circle);
+    });
+    wrap.appendChild(pipHolder(missing === "whole" ? "happy" : "think"));
+    return wrap;
+  }
+
+  /** Level 3: ten frame – how many more to make 10? */
+  function makeTenQuestion(index) {
+    const have = NB.randomInt(index < 3 ? 5 : 1, 9);
+    const answer = 10 - have;
+    return {
+      answer,
+      prompt: "How many more to make 10?",
+      say: `${NB.friendName("pip")} has ${have}. How many more to make 10?`,
+      choices: NB.makeChoices(answer, 3, { min: 1, max: 9, spread: 2 }),
+      render(container) {
+        const { width, height } = visualSize();
+        const wrap = NB.el("div", "make-ten");
+        const cell = Math.floor(Math.min((width - 40) / 5.6, (height - 110) / 2.4, 84));
+        wrap.style.setProperty("--cell", `${cell}px`);
+        const frame = NB.el("div", "ten-frame");
+        for (let i = 0; i < 10; i += 1) {
+          const slot = NB.el("div", "tf-cell");
+          if (i < have) {
+            const dot = NB.el("span", "tf-dot");
+            dot.style.animationDelay = `${i * 50}ms`;
+            slot.appendChild(dot);
+          }
+          frame.appendChild(slot);
+        }
+        wrap.appendChild(frame);
+        const eq = NB.el("div", "bond-eq");
+        eq.innerHTML = `<span class="eq-have">${have}</span> + <span class="eq-missing">?</span> = <span class="eq-ten">10</span>`;
+        wrap.appendChild(eq);
+        wrap.appendChild(pipHolder("think"));
+        container.appendChild(wrap);
+      },
+      reveal(container) {
+        const empties = [...container.querySelectorAll(".tf-cell")].filter((slot) => !slot.firstChild);
+        empties.forEach((slot, i) => {
+          const dot = NB.el("span", "tf-dot is-new");
+          dot.style.animationDelay = `${i * 90}ms`;
+          slot.appendChild(dot);
+        });
+        const missingEl = container.querySelector(".eq-missing");
+        if (missingEl) {
+          missingEl.textContent = String(answer);
+          missingEl.classList.add("is-solved");
+        }
+        cheerPip(container);
+      },
+    };
+  }
 
   function thingsGrid(count, emoji, width, height) {
     const grid = NB.el("div", "things-grid");
@@ -366,6 +523,7 @@
     run.tries = 0;
     run.locked = false;
     promptEl.textContent = run.question.prompt;
+    quizFriend("happy");
     visualEl.innerHTML = "";
     choicesEl.innerHTML = "";
     screen.classList.toggle("visual-choices", run.game.choiceMode === "visual");
@@ -402,6 +560,7 @@
       if (first) run.firstTry += 1;
       run.results[run.index] = first ? "first" : "later";
       button.classList.add("is-correct");
+      quizFriend("cheer");
       NB.sfx.correct();
       NB.confetti(center.x, center.y, { count: first ? 30 : 18, power: 0.8 });
       NB.speak(`${NB.pick(NB.PRAISE)} ${value}!`);
@@ -419,6 +578,7 @@
       run.tries += 1;
       button.classList.add("is-wrong");
       button.disabled = true;
+      quizFriend("think");
       NB.sfx.wrong();
       NB.speak(run.tries >= 2 ? "Have another look!" : "Try again!");
     }
