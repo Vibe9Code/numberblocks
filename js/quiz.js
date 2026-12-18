@@ -24,7 +24,7 @@
   /* The helper friend next to the question (Pip already sits in the bond pictures). */
   function quizFriend(mood) {
     const id = NB.GAME_FRIEND[run.id];
-    const show = Boolean(id) && run.id !== "bonds";
+    const show = Boolean(id) && !run.game.hideHelper;
     friendEl.hidden = !show;
     if (show) NB.setFriendMood(friendEl, id, mood);
   }
@@ -282,6 +282,7 @@
 
     bonds: {
       title: "Number Bonds",
+      hideHelper: true,
       makeQuestion(level, index) {
         if (level === 3) return makeTenQuestion(index);
         const [min, max] = level === 1 ? [2, 5] : [6, 10];
@@ -535,11 +536,19 @@
     scene.classList.add("is-entering");
 
     if (run.game.choiceMode !== "visual") {
+      const { choiceView, choiceLabel } = run.question;
       run.question.choices.forEach((value) => {
-        const button = NB.el("button", "choice-button", value);
+        const button = NB.el("button", "choice-button", choiceView ? null : value);
         button.type = "button";
         button.dataset.choice = String(value);
-        button.style.setProperty("--c", NB.colorFor(value));
+        if (choiceView) {
+          // Picture answers (shapes, friends, treasures…): the value is just an index.
+          button.classList.add("is-picture");
+          button.appendChild(choiceView(value));
+          button.setAttribute("aria-label", choiceLabel ? choiceLabel(value) : String(value));
+        } else {
+          button.style.setProperty("--c", NB.colorFor(value));
+        }
         choicesEl.appendChild(button);
       });
     }
@@ -563,7 +572,7 @@
       quizFriend("cheer");
       NB.sfx.correct();
       NB.confetti(center.x, center.y, { count: first ? 30 : 18, power: 0.8 });
-      NB.speak(`${NB.pick(NB.PRAISE)} ${value}!`);
+      NB.speak(`${NB.pick(NB.PRAISE)} ${run.question.sayAnswer ?? value}!`);
       run.question.reveal?.(visualEl.querySelector(".quiz-scene"));
       renderDots();
       later(() => {
@@ -573,14 +582,14 @@
         } else {
           showQuestion();
         }
-      }, run.question.reveal && run.id === "train" ? 1900 : 1500);
+      }, run.question.revealMs ?? (run.question.reveal && run.id === "train" ? 1900 : 1500));
     } else {
       run.tries += 1;
       button.classList.add("is-wrong");
       button.disabled = true;
       quizFriend("think");
       NB.sfx.wrong();
-      NB.speak(run.tries >= 2 ? "Have another look!" : "Try again!");
+      NB.speak(run.tries >= 2 ? run.question.hint || "Have another look!" : "Try again!");
     }
   }
 
@@ -640,4 +649,11 @@
   Object.keys(GAMES).forEach((id) => {
     NB.registerGame(id, { start: (level) => start(id, level), stop });
   });
+
+  /* Other files (think.js) add more games that use this same runner. */
+  NB.quizKit = { visualSize, thingsGrid, THINGS };
+  NB.addQuizGame = (id, game) => {
+    GAMES[id] = game;
+    NB.registerGame(id, { start: (level) => start(id, level), stop });
+  };
 })();

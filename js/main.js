@@ -104,7 +104,60 @@
         { label: "Level 3", sub: "Numbers 1 to 20" },
       ],
     },
+    {
+      id: "story",
+      section: "think",
+      title: "Story Sums",
+      tagline: "Listen to the story, then solve it",
+      color: "#FFD27A",
+      levels: [
+        { label: "Level 1", sub: "Bring more, take away" },
+        { label: "Level 2", sub: "How many more?" },
+        { label: "Level 3", sub: "Groups and hiding things" },
+      ],
+    },
+    {
+      id: "pattern",
+      section: "think",
+      title: "Pattern Detective",
+      tagline: "Find what's missing",
+      color: "#B8E986",
+      levels: [
+        { label: "Level 1", sub: "What comes next?" },
+        { label: "Level 2", sub: "Magic shape grid" },
+        { label: "Level 3", sub: "Friend puzzles and turning arrows" },
+      ],
+    },
+    {
+      id: "shapes",
+      section: "think",
+      title: "Shape Spotter",
+      tagline: "Find shapes and follow lines",
+      color: "#C9B8FF",
+      levels: [
+        { label: "Level 1", sub: "Find the shapes" },
+        { label: "Level 2", sub: "Hidden triangles" },
+        { label: "Level 3", sub: "Follow the tangled lines" },
+      ],
+    },
+    {
+      id: "measure",
+      section: "think",
+      title: "Weigh & Measure",
+      tagline: "Seesaws, lengths and where things are",
+      color: "#8FD8FF",
+      levels: [
+        { label: "Level 1", sub: "Heavy or light?" },
+        { label: "Level 2", sub: "How long is it?" },
+        { label: "Level 3", sub: "Above, below, between" },
+      ],
+    },
   ];
+
+  const SECTIONS = {
+    numbers: "🔢 Number games",
+    think: "🧠 Think & Solve",
+  };
 
   const screens = {
     home: document.querySelector("#homeScreen"),
@@ -300,6 +353,37 @@
         art.appendChild(pig);
         break;
       }
+      case "story": {
+        const pup = NB.el("div", "art-friend");
+        pup.appendChild(NB.friendSvg("mochi", "happy"));
+        art.appendChild(pup);
+        art.appendChild(NB.el("div", "art-story-text", "🍰🍰 + 🍰 = ?"));
+        break;
+      }
+      case "pattern": {
+        const row = NB.el("div", "art-pattern-row");
+        ["#FF4D4D", "#3D9BFF", "#FF4D4D", "#3D9BFF", ""].forEach((color) => {
+          const dot = NB.el("span", color ? "ap-dot" : "ap-dot is-q", color ? null : "?");
+          if (color) dot.style.setProperty("--c", color);
+          row.appendChild(dot);
+        });
+        art.appendChild(row);
+        break;
+      }
+      case "shapes": {
+        const fig = NB.el("div", "art-shapes-fig");
+        fig.innerHTML = `<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M 30 8 L 6 82 L 70 82 Z M 30 8 L 40 82" fill="#FFF3B0" stroke="#8A4FD8" stroke-width="4" stroke-linejoin="round"/><circle cx="96" cy="30" r="16" fill="#FF7EB6" stroke="rgba(0,0,0,.25)" stroke-width="2"/><rect x="82" y="56" width="28" height="28" fill="#4CC86A" stroke="rgba(0,0,0,.25)" stroke-width="2"/></svg>`;
+        NB.lockSvg(fig.firstElementChild);
+        art.appendChild(fig);
+        break;
+      }
+      case "measure": {
+        const fig = NB.el("div", "art-seesaw");
+        fig.innerHTML = `<svg viewBox="0 0 140 80" aria-hidden="true"><path d="M 70 58 L 60 78 L 80 78 Z" fill="#E2363C" stroke="#7a1b1f" stroke-width="2"/><g transform="rotate(-12 70 58)"><rect x="10" y="54" width="120" height="7" rx="3.5" fill="#F0A93B" stroke="#9a5a12" stroke-width="2"/><text x="26" y="50" text-anchor="middle" font-size="30">🍉</text><text x="114" y="50" text-anchor="middle" font-size="26">🎈</text></g></svg>`;
+        NB.lockSvg(fig.firstElementChild);
+        art.appendChild(fig);
+        break;
+      }
       case "bubbles":
         [3, 5, 2].forEach((value, index) => {
           const bubble = NB.el("span", "art-bubble", value);
@@ -357,7 +441,13 @@
   function renderHome() {
     starCount.textContent = String(NB.progress.stars);
     gameGrid.innerHTML = "";
+    let lastSection = null;
     GAMES.forEach((info, index) => {
+      const section = info.section || "numbers";
+      if (section !== lastSection) {
+        lastSection = section;
+        gameGrid.appendChild(NB.el("h2", `grid-heading heading-${section}`, SECTIONS[section]));
+      }
       const card = NB.el("button", "game-card");
       card.type = "button";
       card.dataset.game = info.id;

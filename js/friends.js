@@ -84,6 +84,10 @@
     compare: "mochi",
     train: "pip",
     bubbles: "mochi",
+    story: "pip",
+    pattern: "pepper",
+    shapes: "mochi",
+    measure: "biscuit",
   };
 
   NB.PUPS = ["biscuit", "pepper", "mochi"];

@@ -16,6 +16,17 @@ A number-learning playground for young kids. Open `index.html` in a browser (wor
 | **Number Train** | Find the missing number in the train (counting up, down, and in 2s, 5s, 10s). |
 | **Bubble Pop** | Pop the bubbles with the right number before time is up. |
 
+### Think & Solve
+
+Thinking games like the questions in K2/K3 entrance assessments (number sense, logic, spatial sense, measuring). All questions are made fresh each time.
+
+| Game | What you do |
+| --- | --- |
+| **Story Sums** | Short stories acted out by the friends. Level 1: someone brings more / some go away. Level 2: "how many more?" (the rows line up so you can match pairs). Level 3: equal groups on plates, and "10 in all, how many are under the blanket?". The wrong choices include the numbers from the story, so guessing a number you heard doesn't work. |
+| **Pattern Detective** | Level 1: repeating patterns with a gap anywhere. Level 2: magic 3×3 grid (the first two pictures join to make the third). Level 3: friend puzzles (each row and column has every friend once) and turning arrows. |
+| **Shape Spotter** | Level 1: count one kind of shape among mixed shapes (any size, colour or way up). Level 2: hidden triangles and squares in a figure; the answer lights up each one in turn. Level 3: follow the tangled lines to the treasure. |
+| **Weigh & Measure** | Level 1: seesaws (heavy side goes down), then two seesaws to find the heaviest or lightest. Level 2: how many leaves, cubes or paper clips long. Level 3: above, below, between, left and right. |
+
 Meet the friends on the title screen: Biscuit (golden pup, number tag 1), Pepper (grey pup, tag 2), Mochi (fluffy cream pup, tag 3) and Pip the piglet. Tap one to hear them say hello. A friend also cheers you on in each quiz and on the results screen.
 
 Grown-ups can tap **Rename the friends** on the Cube Pups or Number Bonds level screen to give the pups and the piglet any names; names are saved only on that device.
@@ -31,6 +42,7 @@ Every game gives up to 3 stars. Getting 2 stars on a level unlocks the next leve
 - `js/cubes.js`: Cube Pups 3D (uses three.js, loaded only when the game opens)
 - `js/stack.js`: Build Lab and Number Rush
 - `js/quiz.js`: Count Me, Add It Up, Big or Small, Number Train, Number Bonds
+- `js/think.js`: Think & Solve games (Story Sums, Pattern Detective, Shape Spotter, Weigh & Measure), using the quiz runner from quiz.js
 - `js/bubbles.js`: Bubble Pop
 - `js/main.js`: title screen, level picker, results
 - `vendor/three.module.min.js`: [three.js](https://threejs.org) r160 (MIT licence), kept in the repo so the game does not depend on another website
