@@ -684,21 +684,23 @@
     const total = Math.min(12, answer + NB.randomInt(4, 6));
     const kinds = NB.shuffle([...Array(answer).fill(target), ...Array.from({ length: total - answer }, () => NB.pick(pool))]);
     const cells = NB.shuffle(Array.from({ length: 12 }, (_, i) => i)).slice(0, total);
-    const tall = isPortrait();
-    const gridCols = tall ? 3 : 4;
-    const box = tall ? { w: 300, h: 400 } : { w: 400, h: 280 };
-    const shapes = kinds.map((kind, i) => {
-      const cell = cells[i];
-      const x = 50 + (cell % gridCols) * 100 + NB.randomInt(-14, 14);
-      const y = (tall ? 58 : 48) + Math.floor(cell / gridCols) * (tall ? 94 : 88) + NB.randomInt(-8, 8);
-      const size = NB.randomInt(index < 3 ? 52 : 38, 74);
+    const items = kinds.map((kind, i) => {
+      const size = NB.randomInt(index < 3 ? 48 : 38, 66);
       let rotate = 0;
       if (kind === "triangle" && index >= 2) rotate = NB.pick([0, 0, 180, 90, -90, 25, -25]);
       if (kind === "rectangle" && index >= 5) rotate = NB.pick([0, 90]);
       if (kind === "square" && index >= 7) rotate = NB.pick([0, 15, -15]);
-      return { kind, x, y, size, rotate, color: NB.pick(PALETTE) };
+      return {
+        kind,
+        cell: cells[i],
+        size,
+        rotate,
+        color: NB.pick(PALETTE),
+        jx: NB.randomInt(-9, 9),
+        jy: NB.randomInt(-7, 7),
+      };
     });
-    const ordered = shapes.filter((s) => s.kind === target).sort((a, b) => a.y - b.y || a.x - b.x);
+    let placed = [];
     return {
       answer,
       choices: numberChoices(answer, [answer + 1, answer - 1, total]),
@@ -707,24 +709,42 @@
       sayAnswer: `${answer} ${SHAPE_WORD[target]}`,
       hint: `A ${target} can be big or small, any colour, and even upside down!`,
       render(container) {
+        const { width, height } = kit.visualSize();
+        const tall = height - 44 > width * 1.05;
+        const gridCols = tall ? 3 : 4;
+        const box = tall ? { w: 300, h: 376 } : { w: 400, h: 288 };
+        placed = items.map((item) => ({
+          ...item,
+          x: (tall ? 54 : 56) + (item.cell % gridCols) * 96 + item.jx,
+          y: (tall ? 53 : 54) + Math.floor(item.cell / gridCols) * 90 + item.jy,
+        }));
         const wrap = NB.el("div", "shape-box");
         const legend = NB.el("div", "shape-legend");
         legend.appendChild(NB.el("span", "", "Find"));
         legend.appendChild(svg("-30 -30 60 60", "legend-svg", smallShape(target, 50, "#ffffff")));
         wrap.appendChild(legend);
-        const body = shapes
+        const canvas = NB.el("div", "shape-canvas");
+        const body = placed
           .map(
             (s) =>
               `<g class="spot ${s.kind === target ? "is-target" : ""}" transform="translate(${s.x} ${s.y}) rotate(${s.rotate})">${smallShape(s.kind, s.size, s.color)}</g>`
           )
           .join("");
-        wrap.appendChild(svg(`0 0 ${box.w} ${box.h}`, "shape-svg", `<rect x="3" y="3" width="${box.w - 6}" height="${box.h - 6}" rx="16" fill="#ffffff" stroke="#172033" stroke-width="4"/>${body}`));
+        canvas.appendChild(
+          svg(
+            `0 0 ${box.w} ${box.h}`,
+            "shape-svg",
+            `<rect x="3" y="3" width="${box.w - 6}" height="${box.h - 6}" rx="16" fill="#ffffff" stroke="#172033" stroke-width="4"/>${body}`
+          )
+        );
+        wrap.appendChild(canvas);
         container.appendChild(wrap);
       },
       reveal(container) {
         const svgEl = container.querySelector(".shape-svg");
         if (!svgEl) return;
         svgEl.classList.add("is-revealing");
+        const ordered = placed.filter((s) => s.kind === target).sort((a, b) => a.y - b.y || a.x - b.x);
         ordered.forEach((s, i) => {
           later(() => {
             const label = document.createElementNS(SVG_NS, "g");
@@ -895,7 +915,7 @@
           .map((t, i) => `<circle cx="${xs[i]}" cy="300" r="26" fill="#ffffff" stroke="#d5deea" stroke-width="3"/><text x="${xs[i]}" y="312" text-anchor="middle" font-size="34">${t.e}</text>`)
           .join("");
         const ring = `<circle class="maze-ring" cx="${xs[who]}" cy="38" r="37" fill="#FFF3B0" stroke="#FFB400" stroke-width="4"/>`;
-        wrap.appendChild(svg("0 0 300 332", "maze-svg", `${lines}<g class="maze-trace"></g>${ring}${tops}${bottoms}`));
+        wrap.appendChild(svg("-6 -6 312 344", "maze-svg", `${lines}<g class="maze-trace"></g>${ring}${tops}${bottoms}`));
         container.appendChild(wrap);
       },
       reveal(container) {
@@ -967,7 +987,7 @@
           const wrap = NB.el("div", "seesaw-box two");
           const s1 = flip1 ? seesawMarkup({ friend: b }, { friend: a }, "left") : seesawMarkup({ friend: a }, { friend: b }, "right");
           const s2 = flip2 ? seesawMarkup({ friend: c }, { friend: b }, "left", 205) : seesawMarkup({ friend: b }, { friend: c }, "right", 205);
-          wrap.appendChild(svg("0 50 300 360", "seesaw-svg", s1 + s2));
+          wrap.appendChild(svg("0 36 300 374", "seesaw-svg", s1 + s2));
           container.appendChild(wrap);
         },
         revealMs: 1600,
@@ -1004,7 +1024,7 @@
       hint: "The heavy side goes down. The light side goes up!",
       render(container) {
         const wrap = NB.el("div", "seesaw-box");
-        wrap.appendChild(svg("0 50 300 155", "seesaw-svg", seesawMarkup(left, right, heavy)));
+        wrap.appendChild(svg("0 36 300 170", "seesaw-svg", seesawMarkup(left, right, heavy)));
         container.appendChild(wrap);
       },
       reveal(container) {

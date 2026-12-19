@@ -530,11 +530,6 @@
     screen.classList.toggle("visual-choices", run.game.choiceMode === "visual");
     renderDots();
 
-    const scene = NB.el("div", "quiz-scene");
-    visualEl.appendChild(scene);
-    run.question.render(scene);
-    scene.classList.add("is-entering");
-
     if (run.game.choiceMode !== "visual") {
       const { choiceView, choiceLabel } = run.question;
       run.question.choices.forEach((value) => {
@@ -552,6 +547,11 @@
         choicesEl.appendChild(button);
       });
     }
+
+    const scene = NB.el("div", "quiz-scene");
+    visualEl.appendChild(scene);
+    run.question.render(scene);
+    scene.classList.add("is-entering");
 
     NB.speak(run.question.say);
   }
