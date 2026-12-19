@@ -48,13 +48,14 @@
 
   /** Number answers: the right one, then likely mistakes, then neighbours. */
   function numberChoices(answer, traps = [], count = 3) {
+    const maxVal = Math.max(30, answer + 12);
     const set = new Set([answer]);
     NB.shuffle(traps).forEach((value) => {
-      if (set.size < count && Number.isInteger(value) && value >= 1 && value <= 30) set.add(value);
+      if (set.size < count && Number.isInteger(value) && value >= 1 && value <= maxVal) set.add(value);
     });
     let step = 1;
     while (set.size < count) {
-      if (answer + step <= 30) set.add(answer + step);
+      if (answer + step <= maxVal) set.add(answer + step);
       if (set.size < count && answer - step >= 1) set.add(answer - step);
       step += 1;
     }
@@ -657,182 +658,593 @@
 
   /* ================================================================== SHAPE SPOTTER */
 
-  const SHAPE_WORD = { triangle: "triangles", circle: "circles", square: "squares", rectangle: "rectangles" };
-  const PALETTE = Object.values(COLORS).concat(["#2B3A67", "#8B5A2B"]);
+  /*
+   * Composite geometric line-art figures in a 100×100 box: smaller shapes combine
+   * into medium and big shapes. Every figure specifies its exact line segments,
+   * every valid hidden polygon in counting order, smart distractor choices, and a
+   * short size breakdown shown during reveal.
+   */
+  const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 
-  function smallShape(kind, size, color) {
-    const s = size / 2;
-    const paint = `fill="${color}" stroke="rgba(0,0,0,0.25)" stroke-width="2"`;
-    switch (kind) {
-      case "circle":
-        return `<circle r="${s * 0.92}" ${paint}/>`;
-      case "square":
-        return `<rect x="${-s * 0.82}" y="${-s * 0.82}" width="${s * 1.64}" height="${s * 1.64}" ${paint}/>`;
-      case "rectangle":
-        return `<rect x="${-s}" y="${-s * 0.55}" width="${s * 2}" height="${s * 1.1}" ${paint}/>`;
-      case "star":
-        return `<polygon points="${starPoints(0, 0, s, s * 0.45)}" ${paint}/>`;
-      default:
-        return `<path d="M 0 ${-s} L ${s * 0.95} ${s * 0.72} L ${-s * 0.95} ${s * 0.72} Z" ${paint}/>`;
+  function squareGridFigure(cols, rows, offsets = []) {
+    const u = 76 / Math.max(cols, rows);
+    const x0 = (100 - cols * u) / 2;
+    const y0 = (100 - rows * u) / 2;
+    const g = (c, r) => [+(x0 + c * u).toFixed(2), +(y0 + r * u).toFixed(2)];
+    const sq = (c, r, s) => [g(c, r), g(c + s, r), g(c + s, r + s), g(c, r + s)];
+    const lines = [];
+    for (let r = 0; r <= rows; r += 1) lines.push([g(0, r), g(cols, r)]);
+    for (let c = 0; c <= cols; c += 1) lines.push([g(c, 0), g(c, rows)]);
+    const found = [];
+    const parts = [];
+    const maxS = Math.min(cols, rows);
+    for (let s = 1; s <= maxS; s += 1) {
+      let n = 0;
+      for (let r = 0; r <= rows - s; r += 1) {
+        for (let c = 0; c <= cols - s; c += 1) {
+          found.push(sq(c, r, s));
+          n += 1;
+        }
+      }
+      if (n) parts.push(`${n}`);
     }
-  }
-
-  function findShapesQuestion(index) {
-    const target = NB.pick(index < 5 ? ["triangle", "circle", "square"] : ["triangle", "circle", "square", "rectangle"]);
-    const pool = ["triangle", "circle", "square"].concat(index >= 3 ? ["rectangle", "star"] : []).filter((k) => k !== target);
-    const answer = NB.randomInt(2, index < 4 ? 4 : 6);
-    const total = Math.min(12, answer + NB.randomInt(4, 6));
-    const kinds = NB.shuffle([...Array(answer).fill(target), ...Array.from({ length: total - answer }, () => NB.pick(pool))]);
-    const cells = NB.shuffle(Array.from({ length: 12 }, (_, i) => i)).slice(0, total);
-    const items = kinds.map((kind, i) => {
-      const size = NB.randomInt(index < 3 ? 48 : 38, 66);
-      let rotate = 0;
-      if (kind === "triangle" && index >= 2) rotate = NB.pick([0, 0, 180, 90, -90, 25, -25]);
-      if (kind === "rectangle" && index >= 5) rotate = NB.pick([0, 90]);
-      if (kind === "square" && index >= 7) rotate = NB.pick([0, 15, -15]);
-      return {
-        kind,
-        cell: cells[i],
-        size,
-        rotate,
-        color: NB.pick(PALETTE),
-        jx: NB.randomInt(-9, 9),
-        jy: NB.randomInt(-7, 7),
-      };
+    let innerCount = 0;
+    offsets.forEach(([cx, cy]) => {
+      const a = cx - 0.5;
+      const b = cy - 0.5;
+      lines.push([g(a, b), g(a + 1, b)], [g(a + 1, b), g(a + 1, b + 1)], [g(a + 1, b + 1), g(a, b + 1)], [g(a, b + 1), g(a, b)]);
+      found.push(sq(a, b, 0.5), sq(cx, b, 0.5), sq(a, cy, 0.5), sq(cx, cy, 0.5), sq(a, b, 1));
+      innerCount += 5;
     });
-    let placed = [];
+    if (innerCount) parts.push(`${innerCount}`);
+    const total = found.length;
+    const baseGrid = total - innerCount;
+    const smallOnly = cols * rows;
+    const traps = offsets.length
+      ? [baseGrid, total - 4, total - 2, total + 4]
+      : [smallOnly, total - 1, total + 1, total - 2];
     return {
-      answer,
-      choices: numberChoices(answer, [answer + 1, answer - 1, total]),
-      prompt: `How many ${SHAPE_WORD[target]}?`,
-      say: `How many ${SHAPE_WORD[target]} can you find?`,
-      sayAnswer: `${answer} ${SHAPE_WORD[target]}`,
-      hint: `A ${target} can be big or small, any colour, and even upside down!`,
-      render(container) {
-        const { width, height } = kit.visualSize();
-        const tall = height - 44 > width * 1.05;
-        const gridCols = tall ? 3 : 4;
-        const box = tall ? { w: 300, h: 376 } : { w: 400, h: 288 };
-        placed = items.map((item) => ({
-          ...item,
-          x: (tall ? 54 : 56) + (item.cell % gridCols) * 96 + item.jx,
-          y: (tall ? 53 : 54) + Math.floor(item.cell / gridCols) * 90 + item.jy,
-        }));
-        const wrap = NB.el("div", "shape-box");
-        const legend = NB.el("div", "shape-legend");
-        legend.appendChild(NB.el("span", "", "Find"));
-        legend.appendChild(svg("-30 -30 60 60", "legend-svg", smallShape(target, 50, "#ffffff")));
-        wrap.appendChild(legend);
-        const canvas = NB.el("div", "shape-canvas");
-        const body = placed
-          .map(
-            (s) =>
-              `<g class="spot ${s.kind === target ? "is-target" : ""}" transform="translate(${s.x} ${s.y}) rotate(${s.rotate})">${smallShape(s.kind, s.size, s.color)}</g>`
-          )
-          .join("");
-        canvas.appendChild(
-          svg(
-            `0 0 ${box.w} ${box.h}`,
-            "shape-svg",
-            `<rect x="3" y="3" width="${box.w - 6}" height="${box.h - 6}" rx="16" fill="#ffffff" stroke="#172033" stroke-width="4"/>${body}`
-          )
-        );
-        wrap.appendChild(canvas);
-        container.appendChild(wrap);
-      },
-      reveal(container) {
-        const svgEl = container.querySelector(".shape-svg");
-        if (!svgEl) return;
-        svgEl.classList.add("is-revealing");
-        const ordered = placed.filter((s) => s.kind === target).sort((a, b) => a.y - b.y || a.x - b.x);
-        ordered.forEach((s, i) => {
-          later(() => {
-            const label = document.createElementNS(SVG_NS, "g");
-            label.setAttribute("class", "spot-label");
-            label.innerHTML = `<circle cx="${s.x}" cy="${s.y}" r="15" fill="#172033"/><text x="${s.x}" y="${s.y + 6}" text-anchor="middle" font-size="18" font-weight="800" fill="#ffffff">${i + 1}</text>`;
-            NB.lockSvg(label);
-            svgEl.appendChild(label);
-          }, i * 320);
-        });
-      },
-      revealMs: 1400 + answer * 320,
+      ask: "squares",
+      lines,
+      found,
+      traps,
+      breakdown: parts.length > 1 ? `${parts.join(" + ")} = ${total}` : `${total} squares`,
+      hint: offsets.length
+        ? "Count the small squares, then the bigger ones, and don't forget the extra squares inside!"
+        : "Count the small squares first, then look for bigger squares made of 4 or more!",
     };
   }
 
-  /* Figures in a 100×100 box: lines to draw + every shape to find (for the reveal). */
-  const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  function triGridFigure(n) {
+    const pt = (r, c) => [+(50 + (c - r / 2) * (86 / n)).toFixed(2), +(12 + r * (76 / n)).toFixed(2)];
+    const lines = [];
+    for (let r = 1; r <= n; r += 1) lines.push([pt(r, 0), pt(r, r)]);
+    for (let c = 0; c < n; c += 1) lines.push([pt(c, c), pt(n, c)]);
+    for (let k = 0; k < n; k += 1) lines.push([pt(k, 0), pt(n, n - k)]);
+    const found = [];
+    const parts = [];
+    for (let s = 1; s <= n; s += 1) {
+      let count = 0;
+      for (let r = 0; r <= n - s; r += 1) {
+        for (let c = 0; c <= r; c += 1) {
+          found.push([pt(r, c), pt(r + s, c), pt(r + s, c + s)]);
+          count += 1;
+        }
+      }
+      if (s * 2 <= n) {
+        for (let r = s * 2; r <= n; r += 1) {
+          for (let c = s; c <= r - s; c += 1) {
+            found.push([pt(r, c), pt(r - s, c - s), pt(r - s, c)]);
+            count += 1;
+          }
+        }
+      }
+      if (count) parts.push(`${count}`);
+    }
+    const total = found.length;
+    const smallOnly = n * n;
+    return {
+      ask: "triangles",
+      lines,
+      found,
+      traps: [smallOnly, total - 2, total + 2, total - 1],
+      breakdown: `${parts.join(" + ")} = ${total}`,
+      hint: "Count all the little triangles (including upside-down ones!), then the medium ones, then the big triangle!",
+    };
+  }
+
+  function fanTriFigure(splits, layers = 1) {
+    const A = [50, 10];
+    const B = [8, 90];
+    const C = [92, 90];
+    const basePts = Array.from({ length: splits + 2 }, (_, i) => lerp(B, C, i / (splits + 1)));
+    const lines = [[B, C]];
+    basePts.forEach((p) => lines.push([A, p]));
+    const layerRows = [];
+    for (let l = 1; l <= layers; l += 1) {
+      const t = l / layers;
+      const row = basePts.map((p) => lerp(A, p, t));
+      layerRows.push(row);
+      if (l < layers) lines.push([row[0], row[row.length - 1]]);
+    }
+    const found = [];
+    const parts = [];
+    layerRows.forEach((row) => {
+      let count = 0;
+      for (let span = 1; span <= splits + 1; span += 1) {
+        for (let i = 0; i + span <= splits + 1; i += 1) {
+          found.push([A, row[i], row[i + span]]);
+          count += 1;
+        }
+      }
+      parts.push(`${count}`);
+    });
+    const total = found.length;
+    return {
+      ask: "triangles",
+      lines,
+      found,
+      traps: [splits + 1, total - 2, total - 1, total + 2],
+      breakdown: layers > 1 ? `${parts.join(" + ")} = ${total}` : `${total} triangles`,
+      hint: "Count single slices first, then 2 slices joined together, all the way to the whole big triangle!",
+    };
+  }
+
+  function lineInter(a, b, c, d) {
+    const denom = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]);
+    const t = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0])) / denom;
+    return [+(a[0] + t * (b[0] - a[0])).toFixed(2), +(a[1] + t * (b[1] - a[1])).toFixed(2)];
+  }
+
   const FIGURES = {
     split() {
-      const A = [NB.randomInt(35, 65), 8];
-      const B = [8, 92];
-      const C = [92, 92];
-      const D = [NB.randomInt(38, 62), 92];
-      return { ask: "triangles", lines: [[A, B], [B, C], [C, A], [A, D]], found: [[A, B, D], [A, D, C], [A, B, C]] };
+      const A = [NB.randomInt(38, 62), 10];
+      const B = [10, 90];
+      const C = [90, 90];
+      const D = [NB.randomInt(40, 60), 90];
+      return { ask: "triangles", lines: [[A, B], [B, C], [C, A], [A, D]], found: [[A, B, D], [A, D, C], [A, B, C]], breakdown: "2 + 1 = 3" };
     },
     corner() {
-      const A = [16, 8];
-      const B = [16, 92];
-      const C = [90, 92];
-      const D = lerp(A, C, NB.randomInt(38, 58) / 100);
-      return { ask: "triangles", lines: [[A, B], [B, C], [C, A], [B, D]], found: [[A, B, D], [B, D, C], [A, B, C]] };
+      const A = [16, 10];
+      const B = [16, 90];
+      const C = [88, 90];
+      const D = lerp(A, C, NB.randomInt(40, 56) / 100);
+      return { ask: "triangles", lines: [[A, B], [B, C], [C, A], [B, D]], found: [[A, B, D], [B, D, C], [A, B, C]], breakdown: "2 + 1 = 3" };
     },
     topCut() {
-      const A = [50, 8];
-      const B = [8, 92];
-      const C = [92, 92];
-      const t = NB.randomInt(38, 55) / 100;
+      const A = [50, 10];
+      const B = [10, 90];
+      const C = [90, 90];
+      const t = NB.randomInt(42, 56) / 100;
       const E = lerp(A, B, t);
       const F = lerp(A, C, t);
-      return { ask: "triangles", lines: [[A, B], [B, C], [C, A], [E, F]], found: [[A, E, F], [A, B, C]] };
+      return { ask: "triangles", lines: [[A, B], [B, C], [C, A], [E, F]], found: [[A, E, F], [A, B, C]], breakdown: "1 + 1 = 2" };
     },
     diagonal() {
       const P = [[14, 14], [86, 14], [86, 86], [14, 86]];
       const flip = Math.random() < 0.5;
       const lines = [[P[0], P[1]], [P[1], P[2]], [P[2], P[3]], [P[3], P[0]], flip ? [P[0], P[2]] : [P[1], P[3]]];
       const found = flip ? [[P[0], P[1], P[2]], [P[0], P[2], P[3]]] : [[P[0], P[1], P[3]], [P[1], P[2], P[3]]];
-      return { ask: "triangles", lines, found };
+      return { ask: "triangles", lines, found, breakdown: "2 triangles" };
     },
-    twoSplits() {
-      const A = [50, 8];
-      const B = [8, 92];
-      const C = [92, 92];
-      const D = [NB.randomInt(30, 40), 92];
-      const E = [NB.randomInt(60, 70), 92];
+    vBox() {
+      const P = [[12, 18], [88, 18], [88, 82], [12, 82]];
+      const M = [50, 82];
+      const lines = [[P[0], P[1]], [P[1], P[2]], [P[2], P[3]], [P[3], P[0]], [P[0], M], [P[1], M]];
+      return { ask: "triangles", lines, found: [[P[0], P[3], M], [P[0], P[1], M], [P[1], P[2], M]], breakdown: "3 triangles" };
+    },
+    pentagonFan() {
+      const A = [50, 10];
+      const B = [88, 40];
+      const C = [74, 88];
+      const D = [26, 88];
+      const E = [12, 40];
+      const lines = [[A, B], [B, C], [C, D], [D, E], [E, A], [A, C], [A, D]];
+      return { ask: "triangles", lines, found: [[A, E, D], [A, D, C], [A, C, B]], breakdown: "3 triangles" };
+    },
+    sqSplitDiag() {
+      const P = [[14, 14], [86, 14], [86, 86], [14, 86]];
+      const O = [50, 50];
+      const lines = [[P[0], P[1]], [P[1], P[2]], [P[2], P[3]], [P[3], P[0]], [P[0], P[2]], [P[1], O]];
+      const found = [[P[0], P[1], O], [P[1], P[2], O], [P[0], P[1], P[2]], [P[0], P[2], P[3]]];
+      return { ask: "triangles", lines, found, breakdown: "2 + 2 = 4" };
+    },
+    sqInSqTri() {
+      const P = [[12, 12], [88, 12], [88, 88], [12, 88]];
+      const M = [[50, 12], [88, 50], [50, 88], [12, 50]];
+      const lines = [
+        [P[0], P[1]], [P[1], P[2]], [P[2], P[3]], [P[3], P[0]],
+        [M[0], M[1]], [M[1], M[2]], [M[2], M[3]], [M[3], M[0]],
+      ];
       return {
         ask: "triangles",
-        lines: [[A, B], [B, C], [C, A], [A, D], [A, E]],
-        found: [[A, B, D], [A, D, E], [A, E, C], [A, B, E], [A, D, C], [A, B, C]],
+        lines,
+        found: [[P[0], M[0], M[3]], [M[0], P[1], M[1]], [M[1], P[2], M[2]], [M[2], P[3], M[3]]],
+        breakdown: "4 corner triangles",
       };
     },
-    window4() {
-      const g = (x, y) => [14 + x * 36, 14 + y * 36];
+    houseRoof() {
+      const A = [50, 10];
+      const B = [18, 46];
+      const C = [82, 46];
+      const M = [50, 46];
+      const D = [82, 90];
+      const E = [18, 90];
+      const lines = [[A, B], [B, C], [C, A], [A, M], [B, E], [E, D], [D, C], [B, D]];
+      const found = [[A, B, M], [A, M, C], [A, B, C], [B, E, D], [B, C, D]];
+      return { ask: "triangles", lines, found, breakdown: "3 + 2 = 5" };
+    },
+    tiltedTri() {
+      const A = [NB.randomInt(44, 58), 10];
+      const B = [10, 88];
+      const C = [90, 88];
+      const D = lerp(A, B, NB.randomInt(28, 40) / 100);
+      const E = lerp(B, C, NB.randomInt(30, 44) / 100);
+      const F = lerp(C, A, NB.randomInt(34, 48) / 100);
+      return {
+        ask: "triangles",
+        lines: [[A, B], [B, C], [C, A]],
+        accentLines: [[D, E], [E, F], [F, D]],
+        accentFill: [D, E, F],
+        found: [[A, D, F], [B, E, D], [C, F, E], [D, E, F], [A, B, C]],
+        traps: [4, 3, 6, 5],
+        breakdown: "4 + 1 = 5",
+        hint: "Count the 3 corner triangles, the tilted triangle in the middle, and the big outside triangle!",
+      };
+    },
+    doubleInscribedTri() {
+      const A = [50, 8];
+      const B = [8, 90];
+      const C = [92, 90];
+      const D = lerp(A, B, 0.34);
+      const E = lerp(B, C, 0.34);
+      const F = lerp(C, A, 0.34);
+      const G = lerp(D, E, 0.5);
+      const H = lerp(E, F, 0.5);
+      const I = lerp(F, D, 0.5);
+      return {
+        ask: "triangles",
+        lines: [[A, B], [B, C], [C, A], [G, H], [H, I], [I, G]],
+        accentLines: [[D, E], [E, F], [F, D]],
+        found: [[A, D, F], [B, E, D], [C, F, E], [D, G, I], [E, H, G], [F, I, H], [G, H, I], [D, E, F], [A, B, C]],
+        traps: [7, 8, 10, 11],
+        breakdown: "3 + 4 + 1 + 1 = 9",
+        hint: "Count the small triangles outside, the tiny triangles inside the red one, plus the medium and big triangles!",
+      };
+    },
+    twoCevians() {
+      const C = [50, 10];
+      const A = [10, 88];
+      const B = [90, 88];
+      const D = lerp(A, C, 0.48);
+      const E = lerp(B, C, 0.48);
+      const F = lineInter(A, E, B, D);
+      const lines = [[A, B], [B, C], [C, A], [A, E], [B, D]];
+      const found = [
+        [A, F, D], [B, F, E], [A, F, B],
+        [A, B, D], [A, B, E], [A, E, C], [B, D, C],
+        [A, B, C],
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [4, 6, 7, 10],
+        breakdown: "3 + 4 + 1 = 8",
+        hint: "Count the 3 small single triangles first, then look for medium triangles made of 2 pieces, then the big triangle!",
+      };
+    },
+    allMedians() {
+      const A = [50, 10];
+      const B = [10, 88];
+      const C = [90, 88];
+      const D = lerp(B, C, 0.5);
+      const E = lerp(C, A, 0.5);
+      const F = lerp(A, B, 0.5);
+      const O = [+((A[0] + B[0] + C[0]) / 3).toFixed(2), +((A[1] + B[1] + C[1]) / 3).toFixed(2)];
+      const lines = [[A, B], [B, C], [C, A], [A, D], [B, E], [C, F]];
+      const found = [
+        [A, O, F], [B, O, F], [B, O, D], [C, O, D], [C, O, E], [A, O, E],
+        [A, O, B], [B, O, C], [C, O, A],
+        [A, B, D], [A, C, D], [B, A, E], [B, C, E], [C, A, F], [C, B, F],
+        [A, B, C],
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [6, 12, 14, 18],
+        breakdown: "6 + 3 + 6 + 1 = 16",
+        hint: "Count the 6 little triangles around the center, then pairs of 2, then the 6 big halves, plus the whole triangle!",
+      };
+    },
+    xSquare() {
+      const P = [[14, 14], [86, 14], [86, 86], [14, 86]];
+      const O = [50, 50];
+      const lines = [[P[0], P[1]], [P[1], P[2]], [P[2], P[3]], [P[3], P[0]], [P[0], P[2]], [P[1], P[3]]];
+      const found = [
+        [P[0], P[1], O], [P[1], P[2], O], [P[2], P[3], O], [P[3], P[0], O],
+        [P[0], P[1], P[2]], [P[1], P[2], P[3]], [P[2], P[3], P[0]], [P[3], P[0], P[1]],
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [4, 6, 9, 10],
+        breakdown: "4 small + 4 big = 8",
+        hint: "There are 4 little triangles, AND 4 big ones made by joining 2 neighbours!",
+      };
+    },
+    kite() {
+      const T = [50, 8];
+      const R = [86, 50];
+      const B = [50, 92];
+      const L = [14, 50];
+      const O = [50, 50];
+      const lines = [[T, R], [R, B], [B, L], [L, T], [T, B], [L, R]];
+      const found = [
+        [T, R, O], [R, B, O], [B, L, O], [L, T, O],
+        [T, R, B], [R, B, L], [B, L, T], [L, T, R],
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [4, 6, 9, 10],
+        breakdown: "4 + 4 = 8",
+        hint: "Count the 4 small triangles, then join pairs to make 4 bigger triangles!",
+      };
+    },
+    star6() {
+      const pt = (deg, rad) => [+(50 + rad * Math.cos((deg * Math.PI) / 180)).toFixed(2), +(50 + rad * Math.sin((deg * Math.PI) / 180)).toFixed(2)];
+      const U = [pt(-90, 42), pt(30, 42), pt(150, 42)];
+      const D = [pt(90, 42), pt(210, 42), pt(330, 42)];
+      const rIn = 42 / Math.sqrt(3);
+      const H = [-60, 0, 60, 120, 180, 240].map((a) => pt(a, rIn));
+      const lines = [[U[0], U[1]], [U[1], U[2]], [U[2], U[0]], [D[0], D[1]], [D[1], D[2]], [D[2], D[0]]];
+      const found = [
+        [U[0], H[5], H[0]], [D[2], H[0], H[1]], [U[1], H[1], H[2]],
+        [D[0], H[2], H[3]], [U[2], H[3], H[4]], [D[1], H[4], H[5]],
+        U, D,
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [6, 7, 9, 10],
+        breakdown: "6 tips + 2 big = 8",
+        hint: "Count the 6 little star points, and don't forget the 2 big overlapping triangles!",
+      };
+    },
+    unionJack() {
+      const P = [[14, 14], [86, 14], [86, 86], [14, 86]];
+      const M = [[50, 14], [86, 50], [50, 86], [14, 50]];
+      const O = [50, 50];
+      const lines = [
+        [P[0], P[1]], [P[1], P[2]], [P[2], P[3]], [P[3], P[0]],
+        [P[0], P[2]], [P[1], P[3]], [M[0], M[2]], [M[1], M[3]],
+      ];
+      const found = [
+        [P[0], M[0], O], [M[0], P[1], O], [P[1], M[1], O], [M[1], P[2], O],
+        [P[2], M[2], O], [M[2], P[3], O], [P[3], M[3], O], [M[3], P[0], O],
+        [P[0], P[1], O], [P[1], P[2], O], [P[2], P[3], O], [P[3], P[0], O],
+        [P[0], P[1], P[2]], [P[1], P[2], P[3]], [P[2], P[3], P[0]], [P[3], P[0], P[1]],
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [8, 12, 14, 18],
+        breakdown: "8 + 4 + 4 = 16",
+        hint: "Count the 8 tiny slices, then 4 medium triangles, then 4 big half-squares!",
+      };
+    },
+    bowtieRect() {
+      const A = [10, 30];
+      const B = [50, 30];
+      const C = [90, 30];
+      const D = [90, 70];
+      const E = [50, 70];
+      const F = [10, 70];
+      const O1 = [30, 50];
+      const O2 = [70, 50];
+      const lines = [
+        [A, C], [F, D], [A, F], [B, E], [C, D],
+        [A, E], [F, B], [B, D], [E, C],
+      ];
+      const found = [
+        [A, B, O1], [B, E, O1], [E, F, O1], [F, A, O1],
+        [B, C, O2], [C, D, O2], [D, E, O2], [E, B, O2],
+        [A, B, E], [B, E, F], [E, F, A], [F, A, B],
+        [B, C, D], [C, D, E], [D, E, B], [E, B, C],
+        [A, C, E], [F, D, B],
+      ];
+      return {
+        ask: "triangles",
+        lines,
+        found,
+        traps: [8, 16, 14, 20],
+        breakdown: "8 + 8 + 2 = 18",
+        hint: "Each square has 8 triangles — and 2 extra big triangles stretch across the middle!",
+      };
+    },
+    windowSubQuad() {
+      const g = (c, r) => [+(14 + c * 36).toFixed(2), +(14 + r * 36).toFixed(2)];
+      const sq = (c, r, s) => [g(c, r), g(c + s, r), g(c + s, r + s), g(c, r + s)];
       const lines = [
         [g(0, 0), g(2, 0)], [g(0, 1), g(2, 1)], [g(0, 2), g(2, 2)],
         [g(0, 0), g(0, 2)], [g(1, 0), g(1, 2)], [g(2, 0), g(2, 2)],
+        [g(0.5, 0), g(0.5, 1)], [g(0, 0.5), g(1, 0.5)],
       ];
-      const sq = (x, y, s) => [g(x, y), g(x + s, y), g(x + s, y + s), g(x, y + s)];
-      return { ask: "squares", lines, found: [sq(0, 0, 1), sq(1, 0, 1), sq(0, 1, 1), sq(1, 1, 1), sq(0, 0, 2)] };
+      const found = [
+        sq(0, 0, 0.5), sq(0.5, 0, 0.5), sq(0, 0.5, 0.5), sq(0.5, 0.5, 0.5),
+        sq(0, 0, 1), sq(1, 0, 1), sq(0, 1, 1), sq(1, 1, 1),
+        sq(0, 0, 2),
+      ];
+      return {
+        ask: "squares",
+        lines,
+        found,
+        traps: [7, 8, 10, 11],
+        breakdown: "4 tiny + 4 medium + 1 big = 9",
+        hint: "Count the 4 tiny squares in the corner, then the 4 medium squares, then the big outside square!",
+      };
     },
+    window4: () => squareGridFigure(2, 2),
+    grid2x3: () => squareGridFigure(3, 2),
+    window2Plus1: () => squareGridFigure(2, 2, [[1, 1]]),
+    grid3x3: () => squareGridFigure(3, 3),
+    grid3x3Plus1: () => squareGridFigure(3, 3, [[1, 1]]),
+    grid4x4Plus2: () => squareGridFigure(4, 4, [[2, 1], [2, 3]]),
+    tri2Row: () => triGridFigure(2),
+    tri3Row: () => triGridFigure(3),
+    twoSplits: () => fanTriFigure(2, 1),
+    twoLayerSplit: () => fanTriFigure(1, 2),
+    triSplit3: () => fanTriFigure(3, 1),
+    twoLayer2Splits: () => fanTriFigure(2, 2),
   };
-  const FIGURE_ORDER = ["split", "topCut", "diagonal", "corner", "split", "window4", "topCut", "corner", "twoSplits", "window4"];
+
+  const STARTER_EASY = ["split", "topCut", "diagonal", "vBox", "pentagonFan", "corner"];
+  const STARTER_MID = ["sqSplitDiag", "sqInSqTri", "window4", "tri2Row", "tiltedTri", "houseRoof", "twoSplits", "twoLayerSplit"];
+  const CHALLENGE_MID = ["twoCevians", "xSquare", "kite", "star6", "grid2x3", "windowSubQuad", "doubleInscribedTri", "window2Plus1", "triSplit3"];
+  const CHALLENGE_HARD = ["tri3Row", "twoLayer2Splits", "grid3x3", "allMedians", "unionJack", "bowtieRect", "grid3x3Plus1", "grid4x4Plus2"];
   const FLASH_COLORS = ["#FF4D4D", "#3D9BFF", "#FFB400", "#4CC86A", "#A974FF", "#FF7EB6"];
 
-  function hiddenShapesQuestion(index) {
-    const figure = FIGURES[FIGURE_ORDER[index % FIGURE_ORDER.length]]();
+  /*
+   * Distinct visual orientations per figure so flipping and rotating 90/180/270
+   * degrees produces genuinely different-looking puzzles from a child's view.
+   *   rot2: [0, 90]                   (rectangles / 180°-symmetric grids)
+   *   rot4: [0, 90, 180, 270]         (bilaterally symmetric figures)
+   *   all8: rot4 × flipX [false,true] (truly asymmetric figures)
+   */
+  const FIGURE_SYMMETRY = {
+    diagonal: "rot2",
+    grid2x3: "rot2",
+    bowtieRect: "rot2",
+    grid4x4Plus2: "rot2",
+    split: "rot4",
+    topCut: "rot4",
+    vBox: "rot4",
+    pentagonFan: "rot4",
+    sqSplitDiag: "rot4",
+    tri2Row: "rot4",
+    tri3Row: "rot4",
+    twoSplits: "rot4",
+    twoLayerSplit: "rot4",
+    triSplit3: "rot4",
+    twoLayer2Splits: "rot4",
+    twoCevians: "rot4",
+    allMedians: "rot4",
+    windowSubQuad: "rot4",
+    grid3x3Plus1: "rot4",
+    corner: "all8",
+    houseRoof: "all8",
+    tiltedTri: "all8",
+    doubleInscribedTri: "all8",
+  };
+
+  function orientationsFor(key) {
+    const sym = FIGURE_SYMMETRY[key];
+    if (sym === "rot2") return [{ rot: 0, flipX: false }, { rot: 90, flipX: false }];
+    if (sym === "rot4") return [0, 90, 180, 270].map((rot) => ({ rot, flipX: false }));
+    if (sym === "all8") {
+      const list = [];
+      [0, 90, 180, 270].forEach((rot) => {
+        list.push({ rot, flipX: false }, { rot, flipX: true });
+      });
+      return list;
+    }
+    return [{ rot: 0, flipX: false }];
+  }
+
+  function transformPoint(p, rot, flipX) {
+    let [x, y] = p;
+    if (flipX) x = 100 - x;
+    if (rot === 90) [x, y] = [100 - y, x];
+    else if (rot === 180) [x, y] = [100 - x, 100 - y];
+    else if (rot === 270) [x, y] = [y, 100 - x];
+    return [+x.toFixed(2), +y.toFixed(2)];
+  }
+
+  function transformFigure(fig, rot, flipX) {
+    if (!rot && !flipX) return fig;
+    const tx = (p) => transformPoint(p, rot, flipX);
+    return {
+      ...fig,
+      lines: fig.lines.map(([a, b]) => [tx(a), tx(b)]),
+      accentLines: fig.accentLines?.map(([a, b]) => [tx(a), tx(b)]),
+      accentFill: fig.accentFill?.map(tx),
+      found: fig.found.map((poly) => poly.map(tx)),
+    };
+  }
+
+  /* Non-repeating deck of (figure, rot, flipX) variants per level (~30+ unique views each). */
+  const figureDecks = { 1: [], 2: [] };
+  let roundFigures = [];
+
+  function refillDeck(keys) {
+    const cards = [];
+    keys.forEach((key) => {
+      // Keep up to 3 distinct orientations per figure per deck cycle for balanced variety.
+      const orients = NB.shuffle(orientationsFor(key)).slice(0, 3);
+      orients.forEach((o) => cards.push({ key, ...o }));
+    });
+    return NB.shuffle(cards);
+  }
+
+  function drawFromDeck(deckKey, keys, count) {
+    const picked = [];
+    const usedKeys = new Set();
+    let guard = 0;
+    while (picked.length < count && guard < 40) {
+      guard += 1;
+      if (!figureDecks[deckKey]?.length) figureDecks[deckKey] = refillDeck(keys);
+      const deck = figureDecks[deckKey];
+      const idx = deck.findIndex((c) => !usedKeys.has(c.key));
+      const card = idx >= 0 ? deck.splice(idx, 1)[0] : deck.pop();
+      picked.push(card);
+      usedKeys.add(card.key);
+    }
+    return picked;
+  }
+
+  function pickRoundFigures(level) {
+    if (level === 1) {
+      return [...drawFromDeck("1a", STARTER_EASY, 4), ...drawFromDeck("1b", STARTER_MID, 6)];
+    }
+    return [...drawFromDeck("2a", CHALLENGE_MID, 5), ...drawFromDeck("2b", CHALLENGE_HARD, 5)];
+  }
+
+  function hiddenShapesQuestion(level, index) {
+    if (index === 0 || roundFigures.length < 10) roundFigures = pickRoundFigures(level);
+    const spec = roundFigures[index % roundFigures.length];
+    const figure = transformFigure(FIGURES[spec.key](), spec.rot, spec.flipX);
     const answer = figure.found.length;
     const lineMarkup = figure.lines
       .map(([p, q]) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`)
       .join("");
+    const accentMarkup = (figure.accentLines || [])
+      .map(([p, q]) => `<line class="accent-line" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`)
+      .join("");
+    const fillMarkup = figure.accentFill
+      ? `<polygon class="accent-fill" points="${figure.accentFill.map((p) => p.join(",")).join(" ")}"/>`
+      : "";
+    const stepMs = answer <= 6 ? 540 : answer <= 14 ? 210 : answer <= 20 ? 150 : 75;
+    const holdMs = answer <= 6 ? 480 : answer <= 14 ? 260 : 140;
+    const choiceCount = level === 1 ? 3 : 4;
+    const traps = figure.traps || [answer - 1, answer + 1, answer + 2];
     return {
       answer,
-      choices: numberChoices(answer, [answer - 1, answer + 1]),
-      prompt: `How many ${figure.ask} can you find?`,
-      say: `How many ${figure.ask} can you find? Look for big ones and small ones!`,
+      choices: numberChoices(answer, traps, choiceCount),
+      prompt: `How many ${figure.ask} altogether?`,
+      say: `How many ${figure.ask} can you find altogether? Look for small ones and big ones!`,
       sayAnswer: `${answer} ${figure.ask}`,
-      hint: `Don't forget the big ${figure.ask === "triangles" ? "triangle" : "square"} around the outside!`,
+      hint: figure.hint || `Don't forget the big ${figure.ask === "triangles" ? "triangle" : "square"} around the outside!`,
       render(container) {
         const wrap = NB.el("div", "figure-box");
-        wrap.appendChild(svg("-6 -6 112 112", "figure-svg", `<g class="figure-lines">${lineMarkup}</g><g class="figure-flash"></g>`));
+        const card = NB.el("div", "figure-card");
+        card.appendChild(svg("0 0 100 100", "figure-svg", `${fillMarkup}<g class="figure-flash"></g><g class="figure-lines">${lineMarkup}${accentMarkup}</g>`));
+        wrap.appendChild(card);
         container.appendChild(wrap);
       },
       reveal(container) {
@@ -850,12 +1262,18 @@
             NB.lockSvg(poly);
             layer.appendChild(poly);
             counter.textContent = String(i + 1);
-            NB.sfx.tap();
-            later(() => poly.classList.add("is-done"), 620);
-          }, 300 + i * 750);
+            if (answer <= 15 || i % 3 === 0 || i === answer - 1) NB.sfx.tap();
+            later(() => poly.classList.add("is-done"), holdMs);
+          }, 220 + i * stepMs);
         });
+        if (figure.breakdown) {
+          later(() => {
+            const note = NB.el("div", "figure-breakdown", figure.breakdown);
+            container.appendChild(note);
+          }, 260 + answer * stepMs);
+        }
       },
-      revealMs: 1100 + answer * 750,
+      revealMs: Math.min(5400, 1400 + answer * stepMs),
     };
   }
 
@@ -1199,8 +1617,7 @@
   NB.addQuizGame("shapes", {
     title: "Shape Spotter",
     makeQuestion(level, index) {
-      if (level === 1) return findShapesQuestion(index);
-      if (level === 2) return hiddenShapesQuestion(index);
+      if (level === 1 || level === 2) return hiddenShapesQuestion(level, index);
       return mazeQuestion(index);
     },
   });

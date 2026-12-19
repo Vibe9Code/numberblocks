@@ -132,11 +132,12 @@
       id: "shapes",
       section: "think",
       title: "Shape Spotter",
-      tagline: "Find shapes and follow lines",
+      tagline: "Count hidden triangles & squares",
       color: "#C9B8FF",
+      allUnlocked: true,
       levels: [
-        { label: "Level 1", sub: "Find the shapes" },
-        { label: "Level 2", sub: "Hidden triangles" },
+        { label: "Level 1", sub: "Hidden shapes · Starter (2 to 6)" },
+        { label: "Level 2", sub: "Hidden shapes · Challenge (up to 40!)" },
         { label: "Level 3", sub: "Follow the tangled lines" },
       ],
     },
@@ -372,7 +373,7 @@
       }
       case "shapes": {
         const fig = NB.el("div", "art-shapes-fig");
-        fig.innerHTML = `<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M 30 8 L 6 82 L 70 82 Z M 30 8 L 40 82" fill="#FFF3B0" stroke="#8A4FD8" stroke-width="4" stroke-linejoin="round"/><circle cx="96" cy="30" r="16" fill="#FF7EB6" stroke="rgba(0,0,0,.25)" stroke-width="2"/><rect x="82" y="56" width="28" height="28" fill="#4CC86A" stroke="rgba(0,0,0,.25)" stroke-width="2"/></svg>`;
+        fig.innerHTML = `<svg viewBox="0 0 120 90" aria-hidden="true"><g fill="none" stroke="#172033" stroke-width="3" stroke-linejoin="round"><path d="M 34 10 L 6 78 L 62 78 Z M 20 44 L 48 44 L 34 78 Z" fill="#FFF3B0" fill-opacity="0.55"/><rect x="70" y="20" width="44" height="44" fill="#D6ECFF" fill-opacity="0.55"/><line x1="92" y1="20" x2="92" y2="64"/><line x1="70" y1="42" x2="114" y2="42"/><rect x="81" y="31" width="22" height="22" fill="#FFD6E7" fill-opacity="0.65"/></g></svg>`;
         NB.lockSvg(fig.firstElementChild);
         art.appendChild(fig);
         break;
