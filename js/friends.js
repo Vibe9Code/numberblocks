@@ -78,6 +78,7 @@
     build: "biscuit",
     rush: "pepper",
     cubes: "biscuit",
+    town: "mochi",
     bonds: "pip",
     count: "biscuit",
     add: "pepper",

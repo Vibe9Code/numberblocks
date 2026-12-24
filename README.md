@@ -9,6 +9,7 @@ A number-learning playground for young kids. Open `index.html` in a browser (wor
 | **Build Lab** | Drag blocks from the tray and stack them to make new numbers (up to 10). Tap a block to hear its number, drop it back on the tray to put it away. Collect all the numbers 2–10. |
 | **Number Rush** | Build the target number before the timer runs out. 5 numbers per round. Easy (2–10), Normal (11–99), Hard (100–200). |
 | **Cube Pups 3D** | Real 3D cubes with the Cube Pups (Biscuit, Pepper and Mochi). Level 1: fill see-through shapes and build towers. Level 2: count the cubes (drag to turn the model). Level 3: find the cubes hiding behind and underneath. Free Build: add and take away cubes; making a cube (2×2×2) or a square gets a cheer. |
+| **Friend Town** | Invite 3D cube friends onto a grass board and count them. Level 1: invite exactly the number asked for ("2 kittens and 4 chicks"), then press Ready. Level 2: count the friends, tapping each one to number it. Level 3: more come, some go home, fill a ten frame, and find how many are hiding in the house. My Town: add up to 100 friends, line them up in tens and count them. Every finished round brings a new kind of friend, and the town gives a bonus star at 5, 10, 20… 100 friends. |
 | **Number Bonds** | Singapore-style part-part-whole with Pip the piglet: "5 is 2 and ?". Level 3 is "make 10" with a ten frame. |
 | **Count Me!** | Count the blocks or the things on screen. |
 | **Add It Up** | Join two blocks: what do they make? |
@@ -60,5 +61,7 @@ Every game gives up to 3 stars. Getting 2 stars on a level unlocks the next leve
 - `js/quiz.js`: Count Me, Add It Up, Big or Small, Number Train, Number Bonds
 - `js/think.js`: Think & Solve games (Story Sums, Pattern Detective, Shape Spotter, Weigh & Measure), using the quiz runner from quiz.js
 - `js/bubbles.js`: Bubble Pop
+- `js/town.js`: Friend Town (uses three.js too)
+- `js/pals.js`: the cube friends and what they look like
 - `js/main.js`: title screen, level picker, results
 - `vendor/three.module.min.js`: [three.js](https://threejs.org) r160 (MIT licence), kept in the repo so the game does not depend on another website

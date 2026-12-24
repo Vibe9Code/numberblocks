@@ -21,7 +21,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="./styles.css?v=play-lab-9" />
+    <link rel="stylesheet" href="./styles.css?v=play-lab-10" />
   </head>
   <body>
     <div id="app" class="app" aria-label="Numberblocks Play Lab">
@@ -153,6 +153,39 @@
           </div>
         </section>
 
+        <!-- Friend Town 3D -->
+        <section id="townScreen" class="screen cube-screen town-screen" aria-label="Friend Town">
+          <div id="townDots" class="quiz-dots" aria-hidden="true"></div>
+          <div class="quiz-prompt cube-prompt">
+            <button id="townSpeak" class="speak-button" type="button" aria-label="Say it again">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="filled" d="M 4 9.5 L 8 9.5 L 13 5 L 13 19 L 8 14.5 L 4 14.5 Z" />
+                <path d="M 16.2 8.6 C 17.6 10.4 17.6 13.6 16.2 15.4 M 18.8 6.2 C 21.4 9.4 21.4 14.6 18.8 17.8" />
+              </svg>
+            </button>
+            <span id="townPromptText">Calling the friends…</span>
+          </div>
+          <div id="townStage" class="cube-stage">
+            <canvas id="townCanvas" class="cube-canvas" aria-label="Friend Town in 3D. Drag to turn it."></canvas>
+            <div id="townLabels" class="cube-labels" aria-hidden="true"></div>
+            <div id="townFriend" class="cube-friend" aria-hidden="true"></div>
+            <div id="townCounter" class="cube-counter" aria-live="polite" hidden></div>
+            <div id="townHint" class="cube-hint" hidden></div>
+            <div id="townLoading" class="cube-loading" hidden>Loading Friend Town…</div>
+            <button id="townTurnLeft" class="turn-button left" type="button" aria-label="Turn left">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M 9 5 L 4 9.5 L 9 14 M 4.5 9.5 L 14 9.5 C 17.6 9.5 20 12 20 15 C 20 18 17.6 20 14.5 20 L 11 20" /></svg>
+            </button>
+            <button id="townTurnRight" class="turn-button right" type="button" aria-label="Turn right">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M 15 5 L 20 9.5 L 15 14 M 19.5 9.5 L 10 9.5 C 6.4 9.5 4 12 4 15 C 4 18 6.4 20 9.5 20 L 13 20" /></svg>
+            </button>
+          </div>
+          <div class="town-bottom">
+            <div id="townChoices" class="quiz-choices cube-choices" hidden></div>
+            <div id="townTray" class="pal-tray scroll-area" aria-label="Friends to invite" hidden></div>
+            <div id="townTools" class="cube-tools town-tools" hidden></div>
+          </div>
+        </section>
+
         <!-- Bubble Pop -->
         <section id="bubbleScreen" class="screen bubble-screen" aria-label="Bubble pop">
           <div class="bubble-hud">
@@ -217,15 +250,17 @@
       </div>
     </div>
 
-    <script src="./js/core.js?v=play-lab-9" defer></script>
-    <script src="./js/friends.js?v=play-lab-9" defer></script>
-    <script src="./js/rewards.js?v=play-lab-9" defer></script>
-    <script src="./js/park.js?v=play-lab-9" defer></script>
-    <script src="./js/stack.js?v=play-lab-9" defer></script>
-    <script src="./js/quiz.js?v=play-lab-9" defer></script>
-    <script src="./js/think.js?v=play-lab-9" defer></script>
-    <script src="./js/bubbles.js?v=play-lab-9" defer></script>
-    <script src="./js/cubes.js?v=play-lab-9" defer></script>
-    <script src="./js/main.js?v=play-lab-9" defer></script>
+    <script src="./js/core.js?v=play-lab-10" defer></script>
+    <script src="./js/friends.js?v=play-lab-10" defer></script>
+    <script src="./js/rewards.js?v=play-lab-10" defer></script>
+    <script src="./js/park.js?v=play-lab-10" defer></script>
+    <script src="./js/stack.js?v=play-lab-10" defer></script>
+    <script src="./js/quiz.js?v=play-lab-10" defer></script>
+    <script src="./js/think.js?v=play-lab-10" defer></script>
+    <script src="./js/bubbles.js?v=play-lab-10" defer></script>
+    <script src="./js/cubes.js?v=play-lab-10" defer></script>
+    <script src="./js/pals.js?v=play-lab-10" defer></script>
+    <script src="./js/town.js?v=play-lab-10" defer></script>
+    <script src="./js/main.js?v=play-lab-10" defer></script>
   </body>
 </html>

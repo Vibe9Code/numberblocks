@@ -100,7 +100,7 @@
     const ranked = NB.GAMES.filter((game) => game.levels);
     const numbers = ranked.filter((game) => game.section !== "think");
     const think = ranked.filter((game) => game.section === "think");
-    const first = numbers[(day * 3) % numbers.length].id;
+    const first = numbers[(day * 7) % numbers.length].id;
     const second = think[day % think.length].id;
     const rest = ranked.filter((game) => game.id !== first && game.id !== second);
     const fewest = Math.min(...rest.map((game) => NB.levelStarTotal(game.id)));

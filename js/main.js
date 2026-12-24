@@ -39,6 +39,18 @@
       ],
     },
     {
+      id: "town",
+      title: "Friend Town",
+      tagline: "Invite 3D cube friends and count them",
+      color: "#A8E59B",
+      levels: [
+        { label: "Level 1", sub: "Invite friends to the party" },
+        { label: "Level 2", sub: "How many friends?" },
+        { label: "Level 3", sub: "Friends come, go and hide" },
+        { label: "My Town", sub: "Invite up to 100 friends!", free: true, icon: "🏡" },
+      ],
+    },
+    {
       id: "bonds",
       title: "Number Bonds",
       tagline: "Split a number into two parts",
@@ -168,6 +180,7 @@
     quiz: document.querySelector("#quizScreen"),
     bubbles: document.querySelector("#bubbleScreen"),
     cubes: document.querySelector("#cubeScreen"),
+    town: document.querySelector("#townScreen"),
     park: document.querySelector("#parkScreen"),
   };
   const homeButton = document.querySelector("#homeButton");
@@ -362,6 +375,16 @@
         art.appendChild(pup);
         break;
       }
+      case "town": {
+        const row = NB.el("div", "art-town");
+        ["🐰", "🐥", "🐸"].forEach((face, index) => {
+          const pal = NB.el("span", "art-pal", face);
+          pal.appendChild(NB.el("b", "", index + 1));
+          row.appendChild(pal);
+        });
+        art.appendChild(row);
+        break;
+      }
       case "bonds": {
         const bond = NB.el("div", "art-bond");
         bond.innerHTML = `<svg viewBox="0 0 100 80" aria-hidden="true"><line x1="50" y1="22" x2="24" y2="58"/><line x1="50" y1="22" x2="76" y2="58"/></svg><span class="ab whole" style="--c:#3399FF">5</span><span class="ab a" style="--c:#FF8000">2</span><span class="ab b" style="--c:#FFE600">3</span>`;
@@ -514,11 +537,11 @@
       button.innerHTML = `
         <span class="level-name">${locked ? "🔒 " : ""}${level.label}</span>
         <span class="level-sub">${locked ? "Get 2 stars on the level before to unlock" : level.sub}</span>
-        <span class="level-stars">${level.free ? "🧱" : starsRow(best)}</span>`;
+        <span class="level-stars">${level.free ? level.icon || "🧱" : starsRow(best)}</span>`;
       levelOptions.appendChild(button);
     });
     levelOverlay.dataset.game = id;
-    levelRename.hidden = id !== "cubes" && id !== "bonds";
+    levelRename.hidden = !["cubes", "town", "bonds"].includes(id);
     showOverlay(levelOverlay);
     NB.speak(info.title.replace("!", ""));
   }
