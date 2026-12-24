@@ -155,6 +155,8 @@
     },
   ];
 
+  NB.GAMES = GAMES;
+
   const SECTIONS = {
     numbers: "🔢 Number games",
     think: "🧠 Think & Solve",
@@ -166,6 +168,7 @@
     quiz: document.querySelector("#quizScreen"),
     bubbles: document.querySelector("#bubbleScreen"),
     cubes: document.querySelector("#cubeScreen"),
+    park: document.querySelector("#parkScreen"),
   };
   const homeButton = document.querySelector("#homeButton");
   const resetButton = document.querySelector("#resetButton");
@@ -236,6 +239,20 @@
     document.body.style.setProperty("--game-color", info.color);
     handlers.start(level);
   }
+
+  NB.openPark = () => {
+    stopCurrent();
+    hideOverlay(levelOverlay);
+    hideOverlay(resultOverlay);
+    NB.audio();
+    NB.sfx.tap();
+    current = { id: "park", level: 1 };
+    homeButton.hidden = false;
+    resetButton.hidden = true;
+    screenTitle.textContent = "My Park";
+    NB.showStars();
+    NB.gameHandlers.park.start();
+  };
 
   function stopCurrent() {
     if (current.id) {
@@ -441,6 +458,7 @@
 
   function renderHome() {
     starCount.textContent = String(NB.progress.stars);
+    NB.renderRewards();
     gameGrid.innerHTML = "";
     let lastSection = null;
     GAMES.forEach((info, index) => {
@@ -461,11 +479,14 @@
       if (index >= 2 && NB.gameRecord(info.id).plays === 0) {
         card.appendChild(NB.el("span", "new-tag", "NEW"));
       }
+      if (NB.hasTrophy(info.id)) card.appendChild(NB.el("span", "card-trophy", "🏆"));
       gameGrid.appendChild(card);
     });
   }
 
   /* ------------------------------------------------------------------ level picker */
+
+  NB.openGame = openLevels;
 
   function openLevels(id) {
     const info = gameInfo(id);
@@ -508,12 +529,15 @@
     const info = gameInfo(id);
     const record = NB.gameRecord(id);
     const previousBest = record.levelStars[level] || 0;
+    const hadTrophy = NB.hasTrophy(id);
     record.levelStars[level] = Math.max(previousBest, stars);
     let unlockedLevel = null;
     if (info.levels && !info.allUnlocked && stars >= 2 && level === record.unlocked && level < rankedLevels(info)) {
       record.unlocked = level + 1;
       unlockedLevel = level + 1;
     }
+    // Give everything now; the star animation below is only for show.
+    const earned = NB.award(stars, id);
     NB.saveProgress();
 
     const titles = ["Keep going!", "Good try!", "Great job!", "Amazing!"];
@@ -539,8 +563,12 @@
     resultFriend.classList.remove("is-cheering");
     resultFriend.appendChild(NB.friendSvg(friend, stars >= 2 ? "cheer" : "happy"));
 
+    const rewardLine = NB.showResultRewards(earned, !hadTrophy && NB.hasTrophy(id) ? info.title : null);
+    const friendLine = stars >= 2 ? `${NB.friendName(friend)} is so proud of you!` : `${NB.friendName(friend)} says, let's try again!`;
+
     showOverlay(resultOverlay);
-    NB.speak(`${titles[stars]} You got ${stars} star${stars === 1 ? "" : "s"}! ${stars >= 2 ? `${NB.friendName(friend)} is so proud of you!` : `${NB.friendName(friend)} says, let's try again!`}`);
+    resultOverlay.querySelector(".overlay-card").scrollTop = 0;
+    NB.speak(`${titles[stars]} You got ${stars} star${stars === 1 ? "" : "s"}! ${rewardLine || friendLine}`);
     if (stars >= 2) {
       resultTimers.push(window.setTimeout(() => NB.setFriendMood(resultFriend, friend, "cheer"), 450 + stars * 380));
     }
@@ -560,8 +588,8 @@
     });
     resultTimers.push(
       window.setTimeout(() => {
-        NB.addStars(stars);
-        if (stars === 3) {
+        NB.showStars();
+        if (stars === 3 || earned.reachedGoal || earned.questDone) {
           NB.sfx.fanfare();
           const rect = resultOverlay.querySelector(".overlay-card").getBoundingClientRect();
           NB.confetti(rect.left + rect.width / 2, rect.top + 40, { count: 50, power: 1.3 });
@@ -648,6 +676,8 @@
     NB.sfx.tap();
     goHome();
   });
+
+  document.querySelector("#resultPark").addEventListener("click", () => NB.openPark());
 
   homeButton.addEventListener("click", () => {
     NB.sfx.tap();

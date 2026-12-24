@@ -817,7 +817,7 @@
       setFriend(state.friend, "cheer");
       const c = stageCenter();
       NB.confetti(c.x, c.y, { count: 44, power: 1.1 });
-      NB.addStars(1);
+      NB.awardBonus("cubes");
     }, 350);
   }
 

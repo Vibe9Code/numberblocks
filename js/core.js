@@ -162,10 +162,8 @@
     return record;
   };
 
-  NB.addStars = (count) => {
-    if (count <= 0) return;
-    NB.progress.stars += count;
-    NB.saveProgress();
+  /** Show the saved star total (stars themselves are given by NB.award in rewards.js). */
+  NB.showStars = () => {
     const counter = document.querySelector("#starCount");
     if (counter) {
       counter.textContent = String(NB.progress.stars);

@@ -27,6 +27,20 @@ Thinking games like the questions in K2/K3 entrance assessments (number sense, l
 | **Shape Spotter** | Level 1: count hidden triangles and squares in 14 starter line diagrams (2 to 6 shapes, including tilted inscribed triangles, houses, pentagons, and 2×2 grids). Level 2: 17 challenge diagrams (8 to 40 shapes, including crossing cevians, 3-median triangles, 3-row triangle grids, stars, Union Jack squares, and 4×4 + inner square grids). Asymmetric diagrams rotate 90°/180°/270° and flip for 100+ unique views drawn from a non-repeating deck, with step-by-step highlight reveal & size breakdown. Level 3: follow the tangled lines to the treasure. |
 | **Weigh & Measure** | Level 1: seesaws (heavy side goes down), then two seesaws to find the heaviest or lightest. Level 2: how many leaves, cubes or paper clips long. Level 3: above, below, between, left and right. |
 
+## Rewards
+
+- **Stars are saved straight away** when a game ends, and add up at the top of the screen.
+- **My Park:** every finished round with at least one star gives a present 🎁. Presents open into trees, rides, toys and number blocks. Drag things to arrange the park, tap them for a trick, drop them on the toybox 🧸 to put them away, or press **Count!** to count everything together. An animal friend moves in every 5 stars at first, then every 10 (24 to meet).
+- **Today's quest:** three games picked each day (a number game, a Think & Solve game and the one with the fewest stars). Finishing all three gives 2 extra presents.
+- **Trophies** 🏆 for getting 3 stars on every level of a game (in Build Lab, for making every number up to 10).
+- **Treat jar** (off until a grown-up turns it on): today's stars fill the jar until it reaches a real treat you choose. Each game counts twice a day, so filling the jar means playing different games. A treat that was earned but not given yet waits for the next day.
+
+**Grown-ups:** press and hold the **Grown-ups** button on the title screen for 2 seconds to turn on the treat jar, choose the treat and the number of stars, and set a PIN. The PIN is needed to mark a treat as given. It keeps small children out; it is not real security. Everything is saved only on that device.
+
+If the Happy Spelling game is used on the same device and site, its PIN can be reused. The two games keep separate jars.
+
+## Friends
+
 Meet the friends on the title screen: Biscuit (golden pup, number tag 1), Pepper (grey pup, tag 2), Mochi (fluffy cream pup, tag 3) and Pip the piglet. Tap one to hear them say hello. A friend also cheers you on in each quiz and on the results screen.
 
 Grown-ups can tap **Rename the friends** on the Cube Pups or Number Bonds level screen to give the pups and the piglet any names; names are saved only on that device.
@@ -39,6 +53,8 @@ Every game gives up to 3 stars. Getting 2 stars on a level unlocks the next leve
 - `styles.css`: all styling, including Galaxy mode
 - `js/core.js`: block drawing, sounds, voice, saved progress, effects
 - `js/friends.js`: the Cube Pups and Pip the piglet (original SVG characters), their hello lines, and the title-screen friend row
+- `js/rewards.js`: stars, treat jar, daily quest, presents, grown-ups panel and PIN
+- `js/park.js`: My Park and the trophy shelf
 - `js/cubes.js`: Cube Pups 3D (uses three.js, loaded only when the game opens)
 - `js/stack.js`: Build Lab and Number Rush
 - `js/quiz.js`: Count Me, Add It Up, Big or Small, Number Train, Number Bonds

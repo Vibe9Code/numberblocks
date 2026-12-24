@@ -539,7 +539,7 @@
     if (value < 2 || value > 10 || NB.progress.built.includes(value)) return;
     NB.progress.built.push(value);
     NB.progress.built.sort((a, b) => a - b);
-    NB.addStars(1);
+    NB.awardBonus("build");
     renderCollection(value);
     if (element) {
       const center = NB.centerOf(element);

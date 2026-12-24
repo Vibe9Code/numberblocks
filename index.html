@@ -21,7 +21,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="./styles.css?v=play-lab-8" />
+    <link rel="stylesheet" href="./styles.css?v=play-lab-9" />
   </head>
   <body>
     <div id="app" class="app" aria-label="Numberblocks Play Lab">
@@ -73,8 +73,11 @@
             <div id="logo" class="logo" aria-label="Numberblocks"></div>
             <p class="tagline">Build, count &amp; play with numbers!</p>
             <div id="friendBand" class="friend-band" aria-label="Your number friends"></div>
+            <div id="treatSlot" class="treat-slot"></div>
+            <div id="questSlot" class="quest-slot"></div>
             <div id="gameGrid" class="game-grid"></div>
             <p class="home-foot">Tip: tap a block to hear its number.</p>
+            <button id="grownButton" class="grown-button" type="button">Grown-ups</button>
           </div>
         </section>
 
@@ -164,6 +167,20 @@
           </div>
           <div id="bubbleField" class="bubble-field"></div>
         </section>
+
+        <!-- My Park: presents, animal friends, trophies -->
+        <section id="parkScreen" class="screen park-screen" aria-label="My Park">
+          <div class="park-top">
+            <p id="parkNext" class="park-next"></p>
+            <div id="parkBar" class="park-bar"></div>
+          </div>
+          <div class="park-scene">
+            <div class="park-sky" aria-hidden="true"><span class="park-sun"></span><span class="cloud cloud-a"></span><span class="park-hill a"></span><span class="park-hill b"></span></div>
+            <div id="parkField" class="park-field"></div>
+            <button id="parkCounter" class="park-counter" type="button" aria-label="Count everything in my park"></button>
+          </div>
+          <div id="parkDrawer" class="park-drawer scroll-area" hidden></div>
+        </section>
       </main>
 
       <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
@@ -189,22 +206,26 @@
           <h2 id="resultTitle">Great job!</h2>
           <p id="resultDetail" class="overlay-sub"></p>
           <p id="resultUnlock" class="result-unlock" hidden></p>
+          <div id="resultRewards" class="result-rewards"></div>
           <div class="result-actions">
             <button id="resultNext" class="big-button next" type="button" hidden>Next level</button>
             <button id="resultAgain" class="big-button again" type="button">Play again</button>
+            <button id="resultPark" class="big-button park" type="button">🎁 My Park</button>
             <button id="resultHome" class="big-button home" type="button">All games</button>
           </div>
         </div>
       </div>
     </div>
 
-    <script src="./js/core.js?v=play-lab-8" defer></script>
-    <script src="./js/friends.js?v=play-lab-8" defer></script>
-    <script src="./js/stack.js?v=play-lab-8" defer></script>
-    <script src="./js/quiz.js?v=play-lab-8" defer></script>
-    <script src="./js/think.js?v=play-lab-8" defer></script>
-    <script src="./js/bubbles.js?v=play-lab-8" defer></script>
-    <script src="./js/cubes.js?v=play-lab-8" defer></script>
-    <script src="./js/main.js?v=play-lab-8" defer></script>
+    <script src="./js/core.js?v=play-lab-9" defer></script>
+    <script src="./js/friends.js?v=play-lab-9" defer></script>
+    <script src="./js/rewards.js?v=play-lab-9" defer></script>
+    <script src="./js/park.js?v=play-lab-9" defer></script>
+    <script src="./js/stack.js?v=play-lab-9" defer></script>
+    <script src="./js/quiz.js?v=play-lab-9" defer></script>
+    <script src="./js/think.js?v=play-lab-9" defer></script>
+    <script src="./js/bubbles.js?v=play-lab-9" defer></script>
+    <script src="./js/cubes.js?v=play-lab-9" defer></script>
+    <script src="./js/main.js?v=play-lab-9" defer></script>
   </body>
 </html>
