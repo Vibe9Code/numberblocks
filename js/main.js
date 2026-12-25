@@ -47,7 +47,7 @@
         { label: "Level 1", sub: "Invite friends to the party" },
         { label: "Level 2", sub: "How many friends?" },
         { label: "Level 3", sub: "Friends come, go and hide" },
-        { label: "My Town", sub: "Invite up to 100 friends!", free: true, icon: "🏡" },
+        { label: "My Town", sub: "Build a town with friends!", free: true, icon: "🏡" },
       ],
     },
     {

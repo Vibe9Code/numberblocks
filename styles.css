@@ -5545,6 +5545,96 @@ body.galaxy-mode {
   }
 }
 
+/* My Town: ten spots for the next team, and what they will build */
+.town-goal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  justify-self: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.goal-frame {
+  display: grid;
+  grid-template-columns: repeat(10, 16px);
+  gap: 3px;
+}
+
+.goal-frame i {
+  height: 18px;
+  border: 2px solid #c3ccda;
+  border-radius: 5px;
+  background: #f3f6fa;
+}
+
+.goal-frame i:nth-child(5) {
+  margin-right: 3px;
+}
+
+.goal-frame i:nth-child(6) {
+  margin-left: 3px;
+}
+
+.goal-frame i.is-on {
+  border-color: #d97706;
+  background: #ffb020;
+}
+
+.goal-prize {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.town-heart {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.wish-bubble {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid #ff4fb8;
+  border-radius: 50% 50% 50% 10%;
+  background: #ffffff;
+  font-size: 1.4rem;
+  line-height: 1;
+  translate: -50% -100%;
+  z-index: 1;
+}
+
+.pal-button.is-wanted {
+  border-color: #ff4fb8;
+  box-shadow: 0 0 0 3px rgba(255, 79, 184, 0.35);
+}
+
+.choice-food {
+  margin-left: 6px;
+  font-size: 0.7em;
+}
+
+@media (max-width: 620px) {
+  .town-goal {
+    gap: 8px;
+    padding: 4px 12px;
+    font-size: 1rem;
+  }
+
+  .town-goal .goal-prize {
+    font-size: 1.4rem;
+  }
+}
+
 /* phone on its side: friends and buttons sit beside the town */
 @media (max-height: 520px) {
   .town-bottom {
@@ -5603,5 +5693,30 @@ body.galaxy-mode {
     width: 24px;
     height: 24px;
     font-size: 0.95rem;
+  }
+
+  .town-goal {
+    gap: 6px;
+    padding: 3px 9px;
+    font-size: 0.9rem;
+  }
+
+  .goal-frame {
+    grid-template-columns: repeat(5, 11px);
+    gap: 2px;
+  }
+
+  .goal-frame i,
+  .goal-frame i:nth-child(5),
+  .goal-frame i:nth-child(6) {
+    height: 11px;
+    margin: 0;
+    border-radius: 3px;
+  }
+
+  .town-bottom .choice-food {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 1.1rem;
   }
 }

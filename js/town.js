@@ -3,7 +3,8 @@
  *   Level 1  Invite friends   put out exactly the number asked for, then press Ready
  *   Level 2  Count friends    tap friends to number them, then pick the answer
  *   Level 3  Come and go      more come, some go home, make 10, who is hiding in the house?
- *   My Friend Town            add as many as you like (up to 100), line them up in tens, count them
+ *   My Town                   every 10 friends build something new, from a house (10) to a castle (100),
+ *                             and friends ask for things: playmates, a partner each, one snack each
  * Each finished round lets one more kind of friend visit. The friends themselves are in pals.js.
  */
 (() => {
@@ -17,6 +18,10 @@
   const MAX_FRIENDS = 100;
   const MILESTONES = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
   const SCALE = 1.3;
+  const STREET = 1.8; // how deep one row of buildings behind the grass is
+  const HILL = 1.5; // the second row stands higher, so it can be seen
+  const PLOTS = { 6: { inRow: 2, rows: 1 }, 8: { inRow: 5, rows: 1 }, 10: { inRow: 5, rows: 2 }, 12: { inRow: 5, rows: 2 } }; // places for buildings on each size of land
+  const WISHES_FOR_STAR = 5;
   const LABEL_COLORS = ["#FF8A3D", "#3399FF", "#00A85F", "#FF4FB8", "#8A3FFC", "#E59A00", "#FF4B4B"];
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 
@@ -24,12 +29,12 @@
   const ui = {
     screen: $("Screen"), dots: $("Dots"), prompt: $("PromptText"), speak: $("Speak"), stage: $("Stage"), canvas: $("Canvas"),
     labels: $("Labels"), helper: $("Friend"), counter: $("Counter"), hint: $("Hint"), loading: $("Loading"),
-    choices: $("Choices"), tray: $("Tray"), tools: $("Tools"), left: $("TurnLeft"), right: $("TurnRight"),
+    choices: $("Choices"), goal: $("Goal"), tray: $("Tray"), tools: $("Tools"), left: $("TurnLeft"), right: $("TurnRight"),
   };
 
   const state = {
     active: false, session: 0, level: 1, mode: "invite", index: 0, results: [], mistakes: 0, firstTry: 0, tries: 0,
-    question: null, interactive: false, tool: "add", kind: "bunny", friends: [], blocked: new Set(), size: 6, timers: [], helper: "biscuit", counting: false,
+    question: null, interactive: false, tool: "add", kind: "bunny", wish: null, friends: [], blocked: new Set(), size: 6, timers: [], helper: "biscuit", counting: false,
   };
   const START_TURN = 0.2;
   const view = { az: START_TURN, azTarget: START_TURN, el: 0.8, elTarget: 0.8, dist: 12, distTarget: 12 };
@@ -57,7 +62,7 @@
       })
       .slice(0, MAX_FRIENDS)
       .map(({ k, x, z }) => ({ k, x, z }));
-    return { items, rounds: whole(raw.rounds, 1e6), best: whole(raw.best, MAX_FRIENDS) };
+    return { items, rounds: whole(raw.rounds, 1e6), best: whole(raw.best, MAX_FRIENDS), wishes: whole(raw.wishes, 1e6) };
   }
 
   const town = loadTown();
@@ -147,7 +152,9 @@
 
   function fitCamera(now = false) {
     const { camera } = three;
-    const radius = (state.size / 2 + 0.35) * (camera.aspect < 1 ? 1.34 : 1.18);
+    const street = state.mode === "free" ? (STREET * PLOTS[state.size].rows) / 2 : 0; // My Town has a street of buildings behind the grass
+    view.back = street;
+    const radius = (state.size / 2 + 0.35 + street * 0.6) * (camera.aspect < 1 ? 1.34 : 1.18);
     const vertical = (camera.fov * Math.PI) / 180;
     const across = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
     view.distTarget = radius / Math.sin(Math.min(vertical, across) / 2);
@@ -171,15 +178,20 @@
   }
 
   /** Empty a group, freeing only what is not shared. */
-  function emptyFloor() {
-    three.floor.traverse((node) => {
+  function emptyGroup(group) {
+    group.traverse((node) => {
       if (!node.isMesh || node.material === three.material) return;
       node.material.map?.dispose();
       node.material.dispose();
       node.geometry.dispose();
     });
-    three.floor.clear();
+    group.clear();
+  }
+
+  function emptyFloor() {
+    emptyGroup(three.floor);
     three.ground = null;
+    three.street = null;
   }
 
   /** The grass. `pad` marks the ten squares of a ten frame. */
@@ -212,7 +224,118 @@
     soil.position.y = -0.175;
     three.floor.add(soil, grass);
     three.ground = grass;
+    if (state.mode === "free") makeStreet();
     fitCamera();
+  }
+
+  /* The street in My Town: one building for every ten friends, and the place where the next one is going up. */
+
+  const built = () => Math.floor(town.best / 10);
+
+  function signMesh(text, color) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 72;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 128, 72);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(6, 6, 116, 60);
+    ctx.fillStyle = "#172033";
+    ctx.font = "bold 56px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 64, 39);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.48), new THREE.MeshBasicMaterial({ map }));
+  }
+
+  function makeStreet() {
+    if (three.street) {
+      emptyGroup(three.street);
+      three.street.removeFromParent();
+    }
+    const street = new THREE.Group();
+    const { size } = state;
+    const { inRow, rows } = PLOTS[size];
+    const slot = size / inRow;
+    const scale = Math.min(1.75, slot / 1.16);
+    for (let row = 0; row < rows; row += 1) {
+      const height = 0.34 + row * HILL;
+      const ground = new THREE.Mesh(
+        new THREE.BoxGeometry(size + 0.36, height, STREET),
+        new THREE.MeshStandardMaterial({ color: row ? 0x9bd88a : 0xf0dcb4, roughness: 0.9 })
+      );
+      ground.position.set(0, row * HILL - height / 2 - 0.002, -size / 2 - STREET * (row + 0.5));
+      ground.castShadow = ground.receiveShadow = true;
+      street.add(ground);
+    }
+    three.plots = NB.pals.BUILDINGS.slice(0, Math.min(inRow * rows, built() + 1)).map((building, i) => {
+      const row = Math.floor(i / inRow);
+      const mesh = modelMesh(building.id);
+      mesh.scale.setScalar(scale);
+      mesh.position.set(-size / 2 + slot * ((i % inRow) + 0.5), row * HILL, -size / 2 - STREET * (row + 0.5));
+      mesh.userData.building = i;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const sign = signMesh((i + 1) * 10, LABEL_COLORS[i % LABEL_COLORS.length]);
+      sign.rotation.x = -0.5;
+      street.add(mesh, sign);
+      const plot = { mesh, scale, sign, top: mesh.geometry.boundingBox.max.y };
+      setHeight(plot, 1);
+      return plot;
+    });
+    three.street = street;
+    three.floor.add(street);
+    riseSite(false);
+  }
+
+  /** How tall a building is right now (1 = finished); its number sign stays on the roof. */
+  function setHeight({ mesh, scale, sign, top }, part) {
+    mesh.scale.y = scale * part;
+    sign.position.set(mesh.position.x, mesh.position.y + mesh.scale.y * top + 0.3, mesh.position.z + 0.1);
+  }
+
+  /** The next building gets a little taller with every friend. */
+  function riseSite(animate = true) {
+    const site = three.plots[built()];
+    if (!site) return;
+    const to = NB.clamp((state.friends.length - built() * 10) / 10, 0.05, 0.9);
+    const from = site.mesh.scale.y / site.scale;
+    if (!animate) setHeight(site, to);
+    else tween(350, (t) => setHeight(site, from + (to - from) * easeInOut(t)));
+  }
+
+  function openBuilding(index) {
+    makeStreet();
+    const plot = three.plots[index];
+    tween(900, (t) => setHeight(plot, 0.9 + 0.1 * t + Math.sin(t * Math.PI) * 0.4));
+  }
+
+  /** Tap a building to see the team of ten that built it. */
+  function visitBuilding(index) {
+    const { e, name } = NB.pals.BUILDINGS[index];
+    if (index >= built()) {
+      const left = (index + 1) * 10 - state.friends.length;
+      NB.sfx.tap();
+      NB.speak(`We are building ${NB.pals.a(name)}! ${left} more ${left === 1 ? "friend" : "friends"}!`);
+      return;
+    }
+    const plot = three.plots[index];
+    tween(500, (t) => setHeight(plot, 1 + Math.sin(t * Math.PI * 2) * 0.12 * (1 - t)));
+    NB.sfx.pop();
+    const team = state.friends.slice(index * 10, index * 10 + 10);
+    if (team.length < 10) {
+      NB.speak(`This is the ${name}!`);
+      return;
+    }
+    clearLabels();
+    team.forEach((friend) => {
+      setLabel(friend, e, index);
+      jump(friend, true);
+    });
+    NB.speak(`This is the ${name}! These 10 friends built it!`);
+    later(() => !state.counting && team.forEach((friend) => friend.label?.textContent === e && clearLabel(friend)), 2800);
   }
 
   function addProp(id, x, z, scale) {
@@ -227,6 +350,7 @@
     state.friends = [];
     state.blocked.clear();
     state.counting = false;
+    dropWish();
     ui.labels.innerHTML = "";
     three?.crowd.clear(); // friends only use shared geometry and material
   }
@@ -370,12 +494,13 @@
     ui.labels.appendChild(label);
   }
 
+  function clearLabel(friend) {
+    friend.label?.remove();
+    friend.label = null;
+  }
+
   function clearLabels() {
-    state.friends.forEach((friend) => {
-      friend.label?.remove();
-      friend.label = null;
-    });
-    ui.labels.innerHTML = "";
+    state.friends.forEach(clearLabel);
   }
 
   /** Reading order as seen from the front: back row first, left to right. */
@@ -466,6 +591,7 @@
     button.setAttribute("aria-label", `Invite ${pal.helper ? NB.pals.name(id) : `a ${pal.one}`}`);
     if (pal.helper) button.appendChild(NB.friendSvg(id));
     else button.textContent = pal.e;
+    if (state.wish && state.wish.kind === id) button.classList.add("is-wanted");
     if (badge) button.appendChild(NB.el("span", "pal-badge", badge));
     return button;
   }
@@ -511,13 +637,14 @@
     }
   }
 
-  function renderChoices(answer, max = 20) {
+  function renderChoices(answer, max = 20, picture = "") {
     ui.choices.innerHTML = "";
     ui.choices.hidden = false;
     NB.makeChoices(answer, 3, { min: 1, max, spread: 2 }).forEach((value) => {
       const button = NB.el("button", "choice-button", value);
       button.type = "button";
       button.dataset.choice = String(value);
+      if (picture) button.append(NB.el("span", "choice-food", picture));
       ui.choices.appendChild(button);
     });
   }
@@ -533,6 +660,7 @@
     ui.counter.hidden = true;
     ui.hint.hidden = true;
     ui.choices.hidden = true;
+    ui.goal.hidden = true;
     renderTray(null);
     renderTools(null);
     setHelper();
@@ -647,6 +775,9 @@
     if (state.mode === "free") {
       saveTown();
       renderTray(kindsOpen().map((pal) => pal.id));
+      renderGoal();
+      riseSite();
+      checkWish(friend);
     }
   }
 
@@ -708,7 +839,7 @@
     if (!list().includes(friend)) {
       NB.sfx.boing();
       jump(friend);
-      NB.speak(`That's a ${NB.pals.name(friend.kind)}!`);
+      NB.speak(NB.pals.byId[friend.kind].helper ? `That's ${NB.pals.name(friend.kind)}!` : `That's ${NB.pals.a(NB.pals.name(friend.kind))}!`);
       return;
     }
     jump(friend);
@@ -804,8 +935,13 @@
 
   function handleChoice(event) {
     const button = event.target.closest("[data-choice]");
-    if (!button || !state.active || !state.interactive || state.mode !== "count" || button.disabled) return;
+    if (!button || !state.active || !state.interactive || state.counting || button.disabled) return;
     NB.audio();
+    if (state.mode === "free") {
+      serveFood(button);
+      return;
+    }
+    if (state.mode !== "count") return;
     const { answer, list, reveal, seen, total } = state.question;
     if (Number(button.dataset.choice) !== answer) {
       state.tries += 1;
@@ -881,47 +1017,286 @@
     NB.toast("<b>Your town is growing! 🌱</b>");
   }
 
+  /** Ten spots for the next team, and what they will build. */
+  function renderGoal() {
+    const next = NB.pals.BUILDINGS[built()];
+    ui.goal.hidden = state.wish?.type === "feed";
+    ui.goal.innerHTML = "";
+    if (!next) {
+      ui.goal.append(NB.el("span", "goal-text", "👑 100 friends built the whole town!"));
+      return;
+    }
+    const left = (built() + 1) * 10 - state.friends.length;
+    const frame = NB.el("span", "goal-frame");
+    for (let i = 0; i < 10; i += 1) frame.append(NB.el("i", i < 10 - left ? "is-on" : ""));
+    ui.goal.append(frame, NB.el("span", "goal-text", `${left} more`), NB.el("span", "goal-prize", next.e));
+    ui.goal.setAttribute("aria-label", `${left} more friends to build the ${next.name}`);
+  }
+
+  /** Five wishes fill the row of hearts and give a star. */
+  function renderHearts() {
+    ui.dots.innerHTML = "";
+    for (let i = 0; i < WISHES_FOR_STAR; i += 1) ui.dots.append(NB.el("span", "town-heart", i < town.wishes % WISHES_FOR_STAR ? "❤️" : "🤍"));
+  }
+
   function startFree() {
     clearScene();
     state.mode = "free";
-    state.question = { say: "This is your friend town! Tap a friend to invite them." };
+    state.question = { say: "" };
     state.tool = "add";
-    makeLand(townSize(town.items.length, town.items));
+    state.lastWish = null;
+    state.lastInvite = 0;
+    makeLand(townSize(Math.max(town.items.length, town.best), town.items));
     fitCamera(true);
     town.items.forEach(({ k, x, z }, i) => dropIn(makeFriend(k, x, z), Math.min(i * 25, 1200)));
     state.helper = NB.pick(NB.PUPS);
     setHelper();
-    renderDots();
+    renderHearts();
+    renderGoal();
+    riseSite(false);
     showCount();
     state.kind = "bunny";
     ui.choices.hidden = true;
     renderTray(kindsOpen().map((pal) => pal.id));
     renderTools("free");
     const n = town.items.length;
-    ui.prompt.textContent = "My Friend Town";
+    quietPrompt();
     NB.speak(n ? `Welcome back! ${friendsWord(n)} ${n === 1 ? "is" : "are"} waiting for you!` : state.question.say);
     state.interactive = true;
+    if (n >= 3) nextWish(3200);
     if (!n) later(() => showHint("Tap a friend to invite them"), 700);
   }
 
-  function afterFreeInvite(n) {
-    saveTown();
-    renderTray(kindsOpen().map((pal) => pal.id));
-    const tens = n / 10;
-    if (!MILESTONES.includes(n)) {
-      NB.speak(n, { rate: 1.1 });
-      return;
-    }
-    const isNew = n > town.best;
-    NB.speak(n === 100 ? "Wow! 100 friends! That's 10 tens!" : n >= 10 ? `${n} friends! That's ${tens} ${tens === 1 ? "ten" : "tens"}!` : `${n} friends!`);
-    if (!isNew) return;
-    town.best = n;
-    NB.toast(`<b>🎉 ${n} friends!${n >= 10 ? ` ${tens} ${tens === 1 ? "ten" : "tens"}!` : ""} +1 ⭐</b>`, 2600);
+  function party(count = 44) {
     NB.sfx.fanfare();
     setHelper("cheer");
     const rect = ui.stage.getBoundingClientRect();
-    NB.confetti(rect.left + rect.width / 2, rect.top + rect.height * 0.4, { count: 44, power: 1.1 });
+    NB.confetti(rect.left + rect.width / 2, rect.top + rect.height * 0.4, { count, power: 1.1 });
+  }
+
+  function afterFreeInvite(n) {
+    state.lastInvite = performance.now();
+    const isNew = MILESTONES.includes(n) && n > town.best;
+    if (isNew) town.best = n;
+    saveTown();
+    renderTray(kindsOpen().map((pal) => pal.id));
+    renderGoal();
+    if (!isNew) {
+      riseSite();
+      if (!checkWish()) {
+        const left = (built() + 1) * 10 - n;
+        NB.speak(left > 0 && left <= 3 && built() < 10 ? `${n}! ${left} more!` : n, { rate: 1.1 });
+      }
+      if (!state.wish && n >= 3 && !state.wishDue) nextWish(1500);
+      return;
+    }
+    const tens = n / 10;
+    party();
+    if (n < 10) {
+      riseSite();
+      NB.speak(`${n} friends! ${10 - n} more to build a house!`);
+      NB.toast(`<b>🎉 ${n} friends! +1 ⭐</b>`, 2600);
+    } else {
+      const { e, name } = NB.pals.BUILDINGS[tens - 1];
+      openBuilding(tens - 1);
+      state.friends.slice(n - 10).forEach((friend) => jump(friend, true));
+      NB.toast(`<b>${e} ${n} friends built ${NB.pals.a(name)}! +1 ⭐</b>`, 3400);
+      NB.speak(n === 100 ? "Wow! 100 friends! 10 teams of 10! You built the castle, and the whole town!" : `${n} friends! ${tens} ${tens === 1 ? "team" : "teams"} of 10! You built the ${name}!`);
+      if (n === 100) {
+        [1200, 2400, 3600].forEach((ms) => later(() => party(60), ms));
+        for (let i = 0; i < 10; i += 1) later(() => state.friends.slice(i * 10, i * 10 + 10).forEach((friend) => jump(friend, true)), 900 + i * 420);
+      }
+    }
     NB.awardBonus("town");
+    if (state.wish) later(() => checkWish(), 4200);
+    else {
+      quietPrompt();
+      nextWish(n === 100 ? 7000 : 4500);
+    }
+  }
+
+  /* ------------------------------------------------------------------ wishes */
+
+  const countOf = (kind) => state.friends.filter((f) => f.kind === kind).length;
+  const face = (kind) => NB.pals.byId[kind].e;
+
+  /** What the top line says when nobody is asking for anything. */
+  function quietPrompt() {
+    const next = NB.pals.BUILDINGS[built()];
+    ui.prompt.textContent = next ? `${(built() + 1) * 10} friends can build ${NB.pals.a(next.name)}! ${next.e}` : "👑 My Friend Town";
+    state.question.say = next ? `${(built() + 1) * 10} friends can build ${NB.pals.a(next.name)}! Who will you invite?` : "This is your friend town! You built it all!";
+  }
+
+  function dropWish() {
+    state.wish?.bubble.remove();
+    ui.tray.querySelector(".is-wanted")?.classList.remove("is-wanted");
+    state.wish = null;
+    state.wishDue = false;
+  }
+
+  function nextWish(ms) {
+    state.wishDue = true;
+    later(() => {
+      if (state.wishDue) makeWish();
+    }, ms);
+  }
+
+  /** A friend asks for something. Nothing has to be done: she can always just invite who she likes. */
+  function makeWish() {
+    dropWish();
+    if (state.friends.length < 3) return;
+    if (state.counting || !state.interactive || state.tool === "bye") {
+      nextWish(1500);
+      return;
+    }
+    const room = MAX_FRIENDS - state.friends.length;
+    const kinds = animals();
+    const wishes = [];
+    if (room >= 1) {
+      const kind = NB.pick(kinds);
+      const most = Math.min(5, room, state.friends.length < 10 ? 3 : 5);
+      wishes.push({ type: "more", kind, goal: countOf(kind) + NB.randomInt(1, most) });
+    }
+    const pairs = kinds.flatMap((a) => kinds.map((b) => ({ type: "pair", from: a, kind: b, gap: countOf(a) - countOf(b) })));
+    const near = pairs.filter(({ from, gap }) => gap >= 1 && gap <= Math.min(4, room) && countOf(from) >= 2 && countOf(from) <= 10);
+    if (near.length) wishes.push(NB.pick(near));
+    const hungry = kinds.filter((kind) => countOf(kind) >= 2 && countOf(kind) <= 12);
+    if (hungry.length) wishes.push({ type: "feed", kind: NB.pick(hungry) });
+    const fresh = wishes.filter(({ type }) => type !== state.lastWish);
+    const wish = NB.pick(fresh.length ? fresh : wishes);
+    if (!wish) {
+      quietPrompt();
+      return;
+    }
+    if (wish.type === "feed" && performance.now() - state.lastInvite < 2500) {
+      nextWish(1200); // she is busy inviting; do not take the buttons away
+      return;
+    }
+    state.lastWish = wish.type;
+    const asking = wish.type === "more" ? state.friends : state.friends.filter((f) => f.kind === (wish.from || wish.kind));
+    wish.friend = NB.pick(asking);
+    wish.bubble = NB.el("div", "wish-bubble", wish.type === "feed" ? NB.pals.food(wish.kind)[0] : face(wish.kind));
+    ui.labels.append(wish.bubble);
+    state.wish = wish;
+    setHelper();
+    if (wish.type === "feed") {
+      clearLabels();
+      ui.tray.hidden = true;
+      renderGoal();
+      renderChoices(countOf(wish.kind), 13, NB.pals.food(wish.kind)[0]);
+    } else {
+      // Bring the friend she needs into sight.
+      renderTray(kindsOpen().map((pal) => pal.id));
+      const button = ui.tray.querySelector(".is-wanted");
+      const [tray, spot] = [ui.tray, button].map((el) => el.getBoundingClientRect());
+      ui.tray.scrollBy({ left: spot.left + spot.width / 2 - tray.left - tray.width / 2, top: spot.top + spot.height / 2 - tray.top - tray.height / 2, behavior: "smooth" });
+    }
+    showWish();
+    NB.speak(state.question.say);
+    jump(wish.friend, true);
+  }
+
+  function showWish() {
+    const { type, kind, from, goal } = state.wish;
+    if (type === "more") {
+      const left = goal - countOf(kind);
+      ui.prompt.textContent = `${left} more ${face(kind)}, please!`;
+      state.question.say = `Can ${left} more ${NB.pals.name(kind, left)} come and play?`;
+    } else if (type === "pair") {
+      ui.prompt.textContent = `One ${face(kind)} for each ${face(from)}!`;
+      state.question.say = `There are ${countOf(from)} ${NB.pals.name(from, countOf(from))}. Each one wants a ${NB.pals.name(kind)} to play with! Invite more ${NB.pals.name(kind, 2)}!`;
+    } else {
+      const [picture, food] = NB.pals.food(kind);
+      ui.prompt.textContent = `One ${picture} for each ${face(kind)}! How many?`;
+      state.question.say = `The ${NB.pals.name(kind, 2)} are hungry! Each one wants one ${food}. How many do we need?`;
+    }
+  }
+
+  /** After someone comes or goes. True when it said something about the wish. */
+  function checkWish(gone = null) {
+    const { wish } = state;
+    if (!wish) return false;
+    const have = countOf(wish.kind);
+    const need = wish.type === "pair" ? countOf(wish.from) : wish.goal;
+    if (gone && (gone === wish.friend || need === 0 || (wish.type === "pair" && have >= need))) {
+      dropWish();
+      quietPrompt();
+      nextWish(2500);
+      return false;
+    }
+    if (have >= need) {
+      granted(wish.type === "pair" ? `${need} ${NB.pals.name(wish.from, need)} and ${have} ${NB.pals.name(wish.kind, have)}! The same! Everyone has a friend!` : `Thank you! Now there are ${have} ${NB.pals.name(wish.kind, have)}!`);
+      state.friends.filter((f) => f.kind === wish.kind || f.kind === wish.from).forEach((f) => jump(f, true));
+      return true;
+    }
+    if (need - have > MAX_FRIENDS - state.friends.length) {
+      // No room left for that many: ask for something else.
+      dropWish();
+      quietPrompt();
+      nextWish(1500);
+      return false;
+    }
+    const before = wish.have ?? have;
+    wish.have = have;
+    showWish();
+    if (gone || state.friends[state.friends.length - 1].kind !== wish.kind || before === have) return false;
+    NB.speak(wish.type === "pair" ? `${have} ${NB.pals.name(wish.kind, have)}!` : `${need - have} more!`, { rate: 1.1 });
+    return true;
+  }
+
+  function granted(line) {
+    const spot = screenOf(state.wish.friend, 1.2);
+    ["❤️", "💛", "💚"].forEach((heart, i) => later(() => NB.floatText(spot.x + (i - 1) * 26, spot.y, heart), i * 160));
+    dropWish();
+    town.wishes += 1;
+    NB.saveProgress();
+    NB.sfx.correct();
+    setHelper("cheer");
+    const full = town.wishes % WISHES_FOR_STAR === 0;
+    renderHearts();
+    ui.prompt.textContent = "Thank you! ❤️";
+    state.question.say = line;
+    NB.speak(line);
+    if (full) {
+      party(30);
+      NB.toast(`<b>❤️ ${WISHES_FOR_STAR} friends are happy! +1 ⭐</b>`, 2800);
+      NB.awardBonus("town");
+    }
+    nextWish(4200);
+  }
+
+  /** Hand out the snacks one each, so she can see if there are enough. */
+  function serveFood(button) {
+    const { wish } = state;
+    if (wish?.type !== "feed") return;
+    const [picture, food] = NB.pals.food(wish.kind);
+    const eaters = inOrder(state.friends.filter((f) => f.kind === wish.kind));
+    const snacks = Number(button.dataset.choice);
+    const right = snacks === eaters.length;
+    clearLabels();
+    eaters.forEach((friend, i) => setLabel(friend, i < snacks ? picture : "❔", i));
+    if (right) {
+      button.classList.add("is-correct");
+      ui.choices.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      granted(`${snacks} for ${eaters.length} ${NB.pals.name(wish.kind, 2)}! Yum yum!`);
+      eaters.forEach((friend) => jump(friend, true));
+      later(endFeed, 2600);
+      return;
+    }
+    button.classList.add("is-wrong");
+    button.disabled = true;
+    NB.sfx.wrong();
+    setHelper("think");
+    const off = Math.abs(eaters.length - snacks);
+    NB.speak(snacks < eaters.length ? `Oh no! ${off} ${NB.pals.name(wish.kind, off)} ${off === 1 ? "has" : "have"} no ${food}! Try again!` : `Too many! ${off} left over! Try again!`);
+  }
+
+  /** Put the friends to invite back where the snacks were. */
+  function endFeed() {
+    ui.choices.hidden = true;
+    clearLabels();
+    renderTray(kindsOpen().map((pal) => pal.id));
+    renderGoal();
   }
 
   /** Everyone stands in neat rows: fives for a small town, tens for a big one. */
@@ -979,19 +1354,42 @@
 
   /* ------------------------------------------------------------------ taps */
 
+  /** The snack question is open, or its thank-you is still showing. */
+  const feeding = () => state.mode === "free" && !ui.choices.hidden;
+
+  /** Tap the hungry ones to number them, just like in level 2. */
+  function countEater(friend) {
+    const { wish } = state;
+    if (!wish) return;
+    const eaters = state.friends.filter((f) => f.kind === wish.kind);
+    if (eaters.some((f) => f.label && !Number(f.label.textContent))) clearLabels(); // snacks from the last try
+    state.question.list = () => eaters;
+    markFriend(friend);
+  }
+
   function handleTap(event) {
     if (!state.interactive || state.counting) return;
     const rect = ui.canvas.getBoundingClientRect();
     three.ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2);
     three.raycaster.setFromCamera(three.ndc, three.camera);
-    const hit = three.raycaster.intersectObjects([...state.friends.map((f) => f.hit), three.ground], false)[0];
+    const buildings = state.mode === "free" ? three.plots.map((plot) => plot.mesh) : [];
+    const hit = three.raycaster.intersectObjects([...state.friends.map((f) => f.hit), ...buildings, three.ground], false)[0];
     if (!hit) return;
     NB.audio();
-    const { friend } = hit.object.userData;
+    const { friend, building } = hit.object.userData;
+    if (building !== undefined) {
+      if (!feeding()) visitBuilding(building);
+      return;
+    }
     if (friend) {
       if (state.mode === "count") markFriend(friend);
+      else if (feeding()) countEater(friend);
       else if (state.mode === "free" ? state.tool === "bye" : friend.added) waveBye(friend);
-      else {
+      else if (friend === state.wish?.friend) {
+        jump(friend, true);
+        NB.sfx.pop();
+        NB.speak(state.question.say);
+      } else {
         jump(friend, true);
         NB.sfx.pop();
         const line = NB.pals.byId[friend.kind].helper ? `I'm ${NB.pals.name(friend.kind)}!` : `Hello, ${NB.pals.name(friend.kind)}!`;
@@ -999,7 +1397,7 @@
       }
       return;
     }
-    if (state.mode === "count" || (state.mode === "free" && state.tool !== "add")) return;
+    if (state.mode === "count" || (state.mode === "free" && (state.tool !== "add" || feeding()))) return;
     const x = Math.round(hit.point.x + (GRID - 1) / 2);
     const z = Math.round(hit.point.z + (GRID - 1) / 2);
     const [min, max] = bounds(state.size);
@@ -1074,6 +1472,15 @@
     else if (tool === "count") countTown();
     else {
       NB.sfx.tap();
+      if (feeding()) {
+        // Not now: she would rather invite friends.
+        if (state.wish) {
+          dropWish();
+          quietPrompt();
+          nextWish(9000);
+        }
+        endFeed();
+      }
       state.tool = tool;
       renderTools("free");
       if (tool === "bye") showHint("Tap a friend to wave bye", 2400);
@@ -1084,8 +1491,8 @@
 
   function draw() {
     const across = Math.cos(view.el) * view.dist;
-    three.camera.position.set(across * Math.sin(view.az), 0.3 + Math.sin(view.el) * view.dist, across * Math.cos(view.az));
-    three.camera.lookAt(0, 0.3, 0);
+    three.camera.position.set(across * Math.sin(view.az), 0.3 + Math.sin(view.el) * view.dist, across * Math.cos(view.az) - view.back);
+    three.camera.lookAt(0, 0.3, -view.back);
     three.renderer.render(three.scene, three.camera);
     const { width, height } = ui.stage.getBoundingClientRect();
     state.friends.forEach((friend) => {
@@ -1096,6 +1503,15 @@
       friend.label.style.left = `${((point.x + 1) / 2) * width}px`;
       friend.label.style.top = `${((1 - point.y) / 2) * height}px`;
     });
+    if (state.wish) {
+      const { friend, bubble } = state.wish;
+      bubble.hidden = Boolean(friend.label);
+      const point = friend.group.position.clone();
+      point.y += 1.5;
+      point.project(three.camera);
+      bubble.style.left = `${((point.x + 1) / 2) * width}px`;
+      bubble.style.top = `${((1 - point.y) / 2) * height}px`;
+    }
   }
 
   function frame(now) {
@@ -1142,7 +1558,7 @@
     state.session += 1;
     const { session } = state;
     Object.assign(state, { level, index: 0, results: [], mistakes: 0, firstTry: 0, tries: 0, question: null, interactive: false, mode: level === FREE ? "free" : "count" });
-    [ui.choices, ui.tray, ui.tools, ui.counter, ui.hint].forEach((el) => (el.hidden = true));
+    [ui.choices, ui.goal, ui.tray, ui.tools, ui.counter, ui.hint].forEach((el) => (el.hidden = true));
     ui.dots.innerHTML = "";
     ui.prompt.textContent = "Calling the friends…";
     ui.loading.hidden = false;
@@ -1197,5 +1613,21 @@
   NB.registerGame("town", { start, stop, reset, canReset: (level) => level === 1 });
 
   // A little window for testing.
-  NB.town = { state, view, saved: town, screenOf, tweens: () => tweens.length };
+  NB.town = {
+    state, view, saved: town, screenOf, feeding, askNow: makeWish, visit: visitBuilding,
+    tweens: () => tweens.length,
+    plots: () => three.plots,
+    bye: (i) => waveBye(state.friends[i]),
+    /** How many corners of the land and tops of buildings are outside the picture. */
+    offscreen() {
+      const half = state.size / 2;
+      const back = -half - STREET * PLOTS[state.size].rows;
+      const points = [[-half, 0, half], [half, 0, half], [-half, 0, back], [half, 0, back]];
+      three.plots.forEach(({ sign }) => points.push([sign.position.x, sign.position.y + 0.2, sign.position.z]));
+      return points.filter(([x, y, z]) => {
+        const p = new THREE.Vector3(x, y, z).project(three.camera);
+        return Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+      }).length;
+    },
+  };
 })();
