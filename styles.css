@@ -199,6 +199,39 @@ body[data-screen="home"] .screen-title {
   background: var(--game-color);
 }
 
+.icon-button.playtime-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  background: #1964cd;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  .icon-button.playtime-link {
+    font-size: 15px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+}
+@media (max-width: 370px) {
+  .playtime-link span {
+    display: none;
+  }
+}
+
+body:not([data-screen="home"]) .playtime-link {
+  display: none;
+}
+
 .theme-toggle .sun-icon,
 .sound-toggle .sound-off {
   display: none;
